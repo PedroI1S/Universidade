@@ -1,0 +1,483 @@
+\documentclass[11pt]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[brazil]{babel}
+\usepackage{amsmath,amssymb}
+\usepackage{icomma}
+\usepackage[a4paper,margin=2cm]{geometry}
+\usepackage{xcolor}
+\usepackage[most]{tcolorbox}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,patterns}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\setlist{nosep}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+
+\definecolor{azul}{HTML}{1F4E79}
+\definecolor{verm}{HTML}{9C2A2A}
+\definecolor{verde}{HTML}{2E6B30}
+
+\newtcolorbox{enunciado}[1]{colback=azul!5,colframe=azul,title={\bfseries #1},fonttitle=\normalsize,left=5pt,right=5pt}
+\newtcolorbox{resposta}{colback=verde!8,colframe=verde,left=5pt,right=5pt,top=3pt,bottom=3pt}
+\newtcolorbox{obs}{colback=yellow!12,colframe=orange!70!black,left=5pt,right=5pt,top=2pt,bottom=2pt}
+\newcommand{\passo}[1]{\par\smallskip\textbf{\color{azul}#1}\par}
+\newcommand{\lbpol}{\text{lb}\cdot\text{pol}}
+
+\tikzset{
+  carga/.style={-{Stealth[length=2.2mm]},thick,verm},
+  reac/.style={-{Stealth[length=2.2mm]},thick,verde},
+  diag/.style={thick,azul,fill=azul!15},
+}
+% apoio triangular
+\newcommand{\apoio}[1]{\draw[thick,fill=gray!30] (#1,0) -- ++(-0.22,-0.35) -- ++(0.44,0) -- cycle;
+  \fill[pattern=north east lines] ($(#1,0)+(-0.32,-0.35)$) rectangle ++(0.64,-0.12);}
+\usetikzlibrary{calc}
+
+\begin{document}
+
+\begin{center}
+{\LARGE\bfseries Resolução da Lista --- P3}\\[3pt]
+{\large Torção (Cap.~5) e Flexão (Cap.~6) --- Hibbeler, \emph{Resistência dos Materiais}}\\[2pt]
+{\small Questão 01: 5.25, 5.26, 5.29, 5.30 \qquad Questão 02: 6.59, 6.63, 6.75, 6.76}
+\end{center}
+
+\section*{Resumo das respostas}
+\begin{center}
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{@{}cll@{}}
+\toprule
+Exercício & Pede & Resposta\\ \midrule
+5.25 & $\tau_{\max}$ no eixo de $\tfrac12$ pol & $\tau_{\max}=856\ \text{psi}=0{,}856\ \text{ksi}$\\
+5.26 & $d_{\min}$ (1/8 pol), $\tau_{\text{adm}}=4$ ksi & $d=0{,}299$ pol $\Rightarrow$ \textbf{usar $d=\tfrac38$ pol}\\
+5.29 & $d_i$ máximo (1/8 pol) & $d_i=1{,}745$ pol $\Rightarrow$ \textbf{usar $d_i=1\tfrac58$ pol}\\
+5.30 & $\tau_{\max}$ no eixo de 20 mm & $\tau_{\max}=3{,}44$ MPa\\ \midrule
+6.59 & $\sigma_{\max}$ absoluta, $d=50$ mm & $\sigma_{\max}=245$ MPa (no mancal $A$)\\
+6.63 & $\sigma_{\max}$ no centro, $d=5{,}5$ pol & $\sigma_{\max}=12{,}2$ ksi\\
+6.75 & $\sigma_{\max}$ absoluta, $d=1{,}5$ pol & $\sigma_{\max}=13{,}6$ ksi (no mancal $B$)\\
+6.76 & $d_{\min}$, $\sigma_{\text{adm}}=22$ ksi & $d_{\min}=1{,}28$ pol\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{obs}
+\textbf{Fórmulas usadas em toda a lista}\\[2pt]
+Torção: \ $P=T\omega$, \quad $\tau_{\max}=\dfrac{Tc}{J}$, \quad $J_{\text{maciço}}=\dfrac{\pi c^4}{2}$, \quad $J_{\text{tubo}}=\dfrac{\pi}{2}(c_o^4-c_i^4)$.\\[2pt]
+Flexão: \ $\sigma_{\max}=\dfrac{Mc}{I}$, \quad $I_{\text{círculo}}=\dfrac{\pi c^4}{4}$ \quad $\Rightarrow$ \quad $\sigma_{\max}=\dfrac{4M}{\pi c^3}=\dfrac{32M}{\pi d^3}$.\\[2pt]
+Unidades: $1\ \text{hp}=550\ \text{pé}\cdot\text{lb/s}=6600\ \lbpol/\text{s}$; \ $\omega\,[\text{rad/s}]=n\,[\text{rpm}]\cdot 2\pi/60$.
+\end{obs}
+
+%=====================================================================
+\section*{QUESTÃO 01 --- Capítulo 5 (Torção)}
+
+%---------------------------------------------------------------------
+\begin{enunciado}{Exercício 5.25}
+O motor de engrenagens desenvolve $\tfrac{1}{10}$ hp quando gira a 300 rev/min. Supondo que o eixo tenha diâmetro de $\tfrac12$ pol, determinar a tensão de cisalhamento máxima nele desenvolvida.
+
+\par\smallskip\centering\includegraphics[width=0.42\linewidth]{figuras/p5_25.png}\\[-1pt]
+{\footnotesize\itshape Problemas 5.25/5.26}
+\end{enunciado}
+
+\textbf{Dados:} $P=\tfrac1{10}$ hp; \ $n=300$ rpm; \ $d=0{,}5$ pol $\Rightarrow c=0{,}25$ pol.
+
+\passo{Passo 1 --- Converter a potência para lb$\cdot$pol/s}
+\[
+P=\frac{1}{10}\,\text{hp}\times 550\ \frac{\text{pé}\cdot\text{lb/s}}{\text{hp}}=55\ \text{pé}\cdot\text{lb/s}
+\qquad\Rightarrow\qquad
+P=55\times 12=660\ \lbpol/\text{s}
+\]
+
+\passo{Passo 2 --- Converter a rotação para rad/s}
+\[
+\omega=300\ \frac{\text{rev}}{\text{min}}\cdot\frac{2\pi\ \text{rad}}{1\ \text{rev}}\cdot\frac{1\ \text{min}}{60\ \text{s}}=10\pi=31{,}42\ \text{rad/s}
+\]
+
+\passo{Passo 3 --- Torque transmitido ($P=T\omega$)}
+\[
+T=\frac{P}{\omega}=\frac{660}{31{,}42}=21{,}01\ \lbpol
+\]
+
+\passo{Passo 4 --- Momento polar de inércia (eixo maciço)}
+\[
+J=\frac{\pi c^4}{2}=\frac{\pi(0{,}25)^4}{2}=6{,}136\times10^{-3}\ \text{pol}^4
+\]
+
+\passo{Passo 5 --- Fórmula da torção}
+\[
+\tau_{\max}=\frac{T\,c}{J}=\frac{(21{,}01)(0{,}25)}{6{,}136\times10^{-3}}=856\ \text{psi}
+\qquad\Big(\text{ou direto: }\tau_{\max}=\frac{16T}{\pi d^3}=\frac{16(21{,}01)}{\pi(0{,}5)^3}=856\ \text{psi}\Big)
+\]
+
+\begin{resposta}
+$\tau_{\max}=856\ \text{psi}\approx 0{,}856\ \text{ksi}$ \quad (na superfície do eixo; zero no centro, variação linear com o raio).
+\end{resposta}
+
+%---------------------------------------------------------------------
+\begin{enunciado}{Exercício 5.26}
+O motor de engrenagens desenvolve $\tfrac1{10}$ hp quando gira a 300 rev/min. Supondo que a tensão de cisalhamento admissível para o eixo seja $\tau_{\text{adm}}=4$ ksi, determinar o menor diâmetro de eixo que pode ser usado com aproximação de $\tfrac18$ pol.
+
+\par\smallskip\centering\includegraphics[width=0.30\linewidth]{figuras/p5_25.png}\\[-1pt]
+{\footnotesize\itshape Problemas 5.25/5.26 (mesma figura)}
+\end{enunciado}
+
+\passo{Passo 1 --- Torque (igual ao 5.25)}
+Mesma potência e rotação: $P=660\ \lbpol/\text{s}$, \ $\omega=31{,}42$ rad/s $\Rightarrow$ $T=21{,}01\ \lbpol$.
+
+\passo{Passo 2 --- Isolar o raio na fórmula da torção}
+Para eixo maciço: $\tau_{\text{adm}}=\dfrac{Tc}{J}=\dfrac{Tc}{\pi c^4/2}=\dfrac{2T}{\pi c^3}$. Logo:
+\[
+c^3=\frac{2T}{\pi\,\tau_{\text{adm}}}=\frac{2(21{,}01)}{\pi(4000)}=3{,}344\times10^{-3}\ \text{pol}^3
+\qquad\Rightarrow\qquad c=0{,}1495\ \text{pol}
+\]
+\[
+d=2c=0{,}299\ \text{pol}
+\]
+
+\passo{Passo 3 --- Arredondar para múltiplo de 1/8 pol (para CIMA)}
+Os múltiplos de $\tfrac18$ próximos são $\tfrac28=0{,}250$ e $\tfrac38=0{,}375$ pol. Como $0{,}250<0{,}299$ (fino demais, $\tau>\tau_{\text{adm}}$), deve-se usar o próximo valor acima:
+\[
+d=\tfrac38\ \text{pol}=0{,}375\ \text{pol}
+\]
+\textbf{Verificação:} $\tau=\dfrac{16(21{,}01)}{\pi(0{,}375)^3}=2{,}03\ \text{ksi}<4\ \text{ksi}$ \ \checkmark
+
+\begin{resposta}
+$d_{\text{calc}}=0{,}299$ pol \quad $\Rightarrow$ \quad $d=\tfrac38$ pol.
+\end{resposta}
+\begin{obs}\small
+Se o professor aceitar aproximação de $\tfrac1{16}$ pol, o valor seria $\tfrac{5}{16}=0{,}3125$ pol ($\tau=3{,}51$ ksi). Com a exigência de $\tfrac18$ pol, a resposta é $\tfrac38$ pol.
+\end{obs}
+
+%---------------------------------------------------------------------
+\begin{enunciado}{Exercício 5.29}
+Um motor fornece 500 hp ao eixo de aço, que é tubular e tem diâmetro externo de 2 pol. Supondo que o eixo gire a 200 rad/s, determinar seu maior diâmetro interno, com aproximação de $\tfrac18$ pol, se a tensão de cisalhamento admissível do material for $\tau_{\text{adm}}=25$ ksi.
+\end{enunciado}
+
+\textbf{Dados:} $P=500$ hp; \ $\omega=200$ rad/s (já em rad/s!); \ $d_o=2$ pol $\Rightarrow c_o=1$ pol; \ $\tau_{\text{adm}}=25$ ksi.
+
+\passo{Passo 1 --- Potência em lb$\cdot$pol/s}
+\[
+P=500\times550=275\,000\ \text{pé}\cdot\text{lb/s}=275\,000\times12=3{,}3\times10^{6}\ \lbpol/\text{s}
+\]
+
+\passo{Passo 2 --- Torque}
+\[
+T=\frac{P}{\omega}=\frac{3{,}3\times10^6}{200}=16\,500\ \lbpol=16{,}5\ \text{kip}\cdot\text{pol}
+\]
+
+\passo{Passo 3 --- $J$ necessário para não ultrapassar $\tau_{\text{adm}}$}
+A tensão máxima ocorre no raio externo $c_o$:
+\[
+\tau_{\text{adm}}=\frac{T\,c_o}{J}\quad\Rightarrow\quad J_{\text{nec}}=\frac{T\,c_o}{\tau_{\text{adm}}}=\frac{(16{,}5)(1)}{25}=0{,}660\ \text{pol}^4
+\]
+
+\passo{Passo 4 --- Isolar o raio interno}
+\[
+J=\frac{\pi}{2}\left(c_o^4-c_i^4\right)
+\;\Rightarrow\;
+c_i^4=c_o^4-\frac{2J}{\pi}=1^4-\frac{2(0{,}660)}{\pi}=1-0{,}4202=0{,}5798
+\]
+\[
+c_i=(0{,}5798)^{1/4}=0{,}8726\ \text{pol}\qquad\Rightarrow\qquad d_i=2c_i=1{,}745\ \text{pol}
+\]
+
+\passo{Passo 5 --- Arredondar (para BAIXO) e verificar}
+Aumentar $d_i$ deixa a parede mais fina e \emph{aumenta} $\tau$. Por isso o diâmetro interno máximo deve ser arredondado para baixo:
+\[
+d_i=1\tfrac58\ \text{pol}=1{,}625\ \text{pol}\ \ (c_i=0{,}8125)
+\]
+\[
+J=\frac{\pi}{2}(1-0{,}8125^4)=0{,}886\ \text{pol}^4
+\quad\Rightarrow\quad
+\tau=\frac{16{,}5(1)}{0{,}886}=18{,}6\ \text{ksi}<25\ \checkmark
+\]
+Testando $1\tfrac34$ pol $=1{,}75$ pol: $J=0{,}650$ pol$^4$ e $\tau=25{,}4\ \text{ksi}>25$ ksi \ $\times$ (passa do admissível).
+
+\begin{resposta}
+$d_{i,\text{calc}}=1{,}745$ pol \quad $\Rightarrow$ \quad $d_i=1\tfrac58$ pol (o maior múltiplo de $\tfrac18$ que respeita $\tau_{\text{adm}}$).
+\end{resposta}
+\begin{obs}\small
+Alguns gabaritos arredondam para o múltiplo mais próximo e dão $d_i=1\tfrac34$ pol. Na prova, mostre o valor calculado ($1{,}745$ pol) e justifique o arredondamento: $1\tfrac34$ pol excede $\tau_{\text{adm}}$ em $\approx1{,}5\%$.
+\end{obs}
+
+%---------------------------------------------------------------------
+\begin{enunciado}{Exercício 5.30}
+A bomba opera com um motor que tem potência de 85 W. Supondo que o impulsor em $B$ esteja girando a 150 rev/min, determinar a tensão de cisalhamento máxima desenvolvida em $A$, localizada no eixo de transmissão que tem 20 mm de diâmetro.
+
+\par\smallskip\centering\includegraphics[width=0.55\linewidth]{figuras/p5_30.png}\\[-1pt]
+{\footnotesize\itshape Problema 5.30}
+\end{enunciado}
+
+\textbf{Dados:} $P=85$ W $=85$ N$\cdot$m/s; \ $n=150$ rpm; \ $d=20$ mm $\Rightarrow c=0{,}010$ m.
+
+\passo{Passo 1 --- Rotação em rad/s}
+\[
+\omega=150\cdot\frac{2\pi}{60}=5\pi=15{,}71\ \text{rad/s}
+\]
+
+\passo{Passo 2 --- Torque}
+\[
+T=\frac{P}{\omega}=\frac{85}{15{,}71}=5{,}411\ \text{N}\cdot\text{m}
+\]
+
+\passo{Passo 3 --- Momento polar de inércia}
+\[
+J=\frac{\pi c^4}{2}=\frac{\pi(0{,}010)^4}{2}=1{,}571\times10^{-8}\ \text{m}^4
+\]
+
+\passo{Passo 4 --- Tensão máxima}
+\[
+\tau_{\max}=\frac{T\,c}{J}=\frac{(5{,}411)(0{,}010)}{1{,}571\times10^{-8}}=3{,}44\times10^{6}\ \text{Pa}
+\]
+
+\begin{resposta}
+$\tau_{\max}=3{,}44$ MPa \quad (no ponto $A$, na superfície do eixo).
+\end{resposta}
+
+\begin{center}
+\begin{tikzpicture}[scale=0.9]
+\draw[thick] (0,0) circle (1.4);
+\draw[thick] (0,0) -- (1.4,0);
+\foreach \r in {0.35,0.7,1.05,1.4}{\draw[-{Stealth[length=1.6mm]},verm,thick] (\r,0) -- (\r,\r*0.8);}
+\draw[verm] (0,0) -- (1.4,1.12);
+\node[right,font=\small] at (1.45,1.12) {$\tau_{\max}=3{,}44$ MPa};
+\node[font=\small,text width=4.5cm,align=center] at (0,-2.0) {Distribuição de $\tau$ ao longo do raio (5.30)};
+\begin{scope}[xshift=7.5cm]
+\draw[thick,fill=gray!15] (-0.8,-0.8) rectangle (0.8,0.8);
+\draw[-{Stealth},thick,verm] (-0.6,0.95) -- (0.6,0.95); \draw[-{Stealth},thick,verm] (0.6,-0.95) -- (-0.6,-0.95);
+\draw[-{Stealth},thick,verm] (0.95,-0.6) -- (0.95,0.6); \draw[-{Stealth},thick,verm] (-0.95,0.6) -- (-0.95,-0.6);
+\node[font=\small,text width=4.5cm,align=center] at (0,-2.0) {Elemento em $A$: cisalhamento puro};
+\node[font=\small,right] at (1.0,0) {$\tau$};
+\end{scope}
+\end{tikzpicture}
+\end{center}
+
+%=====================================================================
+\newpage
+\section*{QUESTÃO 02 --- Capítulo 6 (Flexão)}
+
+\textbf{Estratégia geral:} (1) diagrama de corpo livre $\to$ reações nos mancais; (2) momento fletor nos pontos críticos (apoios e pontos de carga) / diagramas $V$ e $M$; (3) $|M|_{\max}$; (4) $\sigma_{\max}=\dfrac{Mc}{I}=\dfrac{32M}{\pi d^3}$.
+
+%---------------------------------------------------------------------
+\begin{enunciado}{Exercício 6.59}
+Supondo que o eixo tenha diâmetro de 50 mm, determinar a tensão de flexão máxima absoluta nele desenvolvida.
+(Carga de 12 kN na polia da extremidade esquerda; mancal $A$ a 250 mm dela; carga de 8 kN a 400 mm de $A$; mancal $B$ a 400 mm da carga de 8 kN.)
+
+\par\smallskip\centering\includegraphics[width=0.55\linewidth]{figuras/p6_59.png}\\[-1pt]
+{\footnotesize\itshape Problema 6.59}
+\end{enunciado}
+
+\passo{Passo 1 --- Diagrama de corpo livre e reações}
+Tomando $x$ a partir da polia esquerda: 12 kN em $x=0$; $A$ em $x=0{,}25$ m; 8 kN em $x=0{,}65$ m; $B$ em $x=1{,}05$ m. Os mancais só exercem forças verticais $A_y$ e $B_y$.
+\[
+\curvearrowleft\!+\ \sum M_A=0:\quad 12(0{,}25)-8(0{,}40)+B_y(0{,}80)=0\ \Rightarrow\ B_y=\frac{3{,}2-3{,}0}{0{,}80}=0{,}25\ \text{kN}\uparrow
+\]
+\[
++\!\uparrow\ \sum F_y=0:\quad A_y+0{,}25-12-8=0\ \Rightarrow\ A_y=19{,}75\ \text{kN}\uparrow
+\]
+
+\passo{Passo 2 --- Esforço cortante e momento fletor}
+\begin{itemize}
+\item $0<x<0{,}25$: \ $V=-12$ kN; \ $M=-12x$ \ $\Rightarrow$ em $A$: $M_A=-12(0{,}25)=-3{,}0$ kN$\cdot$m.
+\item $0{,}25<x<0{,}65$: \ $V=-12+19{,}75=7{,}75$ kN; \ $M_C=-3{,}0+7{,}75(0{,}40)=+0{,}10$ kN$\cdot$m (sob a carga de 8 kN).
+\item $0{,}65<x<1{,}05$: \ $V=7{,}75-8=-0{,}25$ kN; \ $M_B=0{,}10-0{,}25(0{,}40)=0$ \checkmark
+\end{itemize}
+
+\begin{center}
+\begin{tikzpicture}[x=6cm,y=1cm]
+% viga
+\draw[line width=2.5pt,gray!70] (0,0) -- (1.05,0);
+\draw[carga] (0,1) -- (0,0.08) node[pos=0,above]{12 kN};
+\draw[carga] (0.65,1) -- (0.65,0.08) node[pos=0,above]{8 kN};
+\draw[reac] (0.25,-1) -- (0.25,-0.08) node[pos=0,below]{$A_y=19{,}75$ kN};
+\draw[reac] (1.05,-1) -- (1.05,-0.08) node[pos=0,below]{$B_y=0{,}25$ kN};
+\node[above left] at (0.25,0) {$A$}; \node[above right] at (1.05,0) {$B$};
+\foreach \a/\b/\t in {0/0.25/0{,}25 m,0.25/0.65/0{,}40 m,0.65/1.05/0{,}40 m}{
+ \draw[|-|,thin] (\a,-1.75) -- (\b,-1.75) node[midway,fill=white,font=\scriptsize]{\t};}
+% V
+\begin{scope}[yshift=-3.6cm]
+\draw[->] (0,0) -- (1.15,0) node[right]{$x$}; \node[left] at (0,0.4) {$V$ (kN)};
+\draw[diag] (0,0) -- (0,-1.2) -- (0.25,-1.2) -- (0.25,0.775) -- (0.65,0.775) -- (0.65,-0.025) -- (1.05,-0.025) -- (1.05,0) -- cycle;
+\node[font=\scriptsize,below] at (0.125,-1.2) {$-12$};
+\node[font=\scriptsize,above] at (0.45,0.775) {$7{,}75$};
+\node[font=\scriptsize,below] at (0.85,-0.03) {$-0{,}25$};
+\end{scope}
+% M
+\begin{scope}[yshift=-6.3cm]
+\draw[->] (0,0) -- (1.15,0) node[right]{$x$}; \node[left] at (0,0.5) {$M$ (kN$\cdot$m)};
+\draw[diag,fill=verm!15,draw=verm] (0,0) -- (0.25,-1.5) -- (0.65,0.05) -- (1.05,0) -- cycle;
+\node[font=\scriptsize,below,verm] at (0.25,-1.5) {$-3{,}0$ (em $A$)};
+\node[font=\scriptsize,above] at (0.65,0.05) {$+0{,}10$};
+\end{scope}
+\end{tikzpicture}
+\end{center}
+
+\passo{Passo 3 --- Momento máximo absoluto}
+$|M|_{\max}=3{,}0\ \text{kN}\cdot\text{m}=3000\ \text{N}\cdot\text{m}$, no mancal $A$ (momento negativo: tração em cima, compressão embaixo).
+
+\passo{Passo 4 --- Propriedades da seção e tensão}
+\[
+c=\frac{50}{2}=25\ \text{mm}=0{,}025\ \text{m},\qquad
+I=\frac{\pi c^4}{4}=\frac{\pi(0{,}025)^4}{4}=3{,}068\times10^{-7}\ \text{m}^4
+\]
+\[
+\sigma_{\max}=\frac{M\,c}{I}=\frac{(3000)(0{,}025)}{3{,}068\times10^{-7}}=244{,}5\times10^{6}\ \text{Pa}
+\qquad\Big(\text{ou }\frac{32M}{\pi d^3}=\frac{32(3000)}{\pi(0{,}05)^3}\Big)
+\]
+\begin{resposta}
+$\sigma_{\max}=245$ MPa, na seção do mancal $A$ (tração na fibra superior, compressão na inferior).
+\end{resposta}
+
+%---------------------------------------------------------------------
+\begin{enunciado}{Exercício 6.63}
+O eixo do vagão está sujeito a cargas na roda de 20 kip. Supondo que esteja apoiado em dois mancais em $C$ e $D$, determinar a tensão de flexão máxima desenvolvida no centro do eixo, onde o diâmetro é de 5,5 pol.
+(Mancais $C$ e $D$ a 10 pol das rodas; distância entre rodas 60 pol.)
+
+\par\smallskip\centering\includegraphics[width=0.50\linewidth]{figuras/p6_63.png}\\[-1pt]
+{\footnotesize\itshape Problema 6.63}
+\end{enunciado}
+
+\passo{Passo 1 --- Reações}
+As rodas recebem do trilho forças de 20 kip \textbf{para cima}; os mancais $C$ e $D$ (que recebem o peso do vagão) aplicam forças \textbf{para baixo} no eixo. Por simetria:
+\[
++\!\uparrow\sum F_y=0:\ 20+20-C_y-D_y=0,\quad C_y=D_y\ \Rightarrow\ C_y=D_y=20\ \text{kip}\downarrow
+\]
+
+\passo{Passo 2 --- Momento fletor}
+$x$ a partir de $C$ (rodas em $x=10$ e $x=70$ pol; $D$ em $x=80$ pol).
+\begin{itemize}
+\item $0<x<10$: \ $V=-20$ kip, \ $M=-20x$ \ $\Rightarrow$ \ na roda: $M=-200$ kip$\cdot$pol.
+\item $10<x<70$ (entre as rodas): corte e use o pedaço da esquerda:
+\[
+M=-20x+20(x-10)=-200\ \text{kip}\cdot\text{pol}\quad(\text{constante! }V=0)
+\]
+\end{itemize}
+
+\begin{center}
+\begin{tikzpicture}[x=0.09cm,y=1cm]
+\draw[line width=2.5pt,gray!70] (0,0) -- (80,0);
+\draw[carga] (0,1) -- (0,0.08) node[pos=0,above]{$C_y=20$ kip};
+\draw[carga] (80,1) -- (80,0.08) node[pos=0,above]{$D_y=20$ kip};
+\draw[reac] (10,-1) -- (10,-0.08) node[pos=0,below]{20 kip (roda)};
+\draw[reac] (70,-1) -- (70,-0.08) node[pos=0,below]{20 kip (roda)};
+\foreach \a/\b/\t in {0/10/10 pol,10/70/60 pol,70/80/10 pol}{
+ \draw[|-|,thin] (\a,-1.75) -- (\b,-1.75) node[midway,fill=white,font=\scriptsize]{\t};}
+\begin{scope}[yshift=-3.5cm]
+\draw[->] (0,0) -- (88,0) node[right]{$x$}; \node[left] at (0,0.4) {$V$ (kip)};
+\draw[diag] (0,0) -- (0,-0.8) -- (10,-0.8) -- (10,0) -- (70,0) -- (70,0.8) -- (80,0.8) -- (80,0);
+\node[font=\scriptsize,below] at (5,-0.8) {$-20$}; \node[font=\scriptsize,above] at (75,0.8) {$+20$};
+\end{scope}
+\begin{scope}[yshift=-5.6cm]
+\draw[->] (0,0) -- (88,0) node[right]{$x$}; \node[left] at (0,0.4) {$M$ (kip$\cdot$pol)};
+\draw[diag,fill=verm!15,draw=verm] (0,0) -- (10,-1) -- (70,-1) -- (80,0) -- cycle;
+\node[font=\scriptsize,below,verm] at (40,-1) {$-200$ (constante entre as rodas)};
+\end{scope}
+\end{tikzpicture}
+\end{center}
+
+\passo{Passo 3 --- Tensão no centro do eixo}
+\[
+c=\frac{5{,}5}{2}=2{,}75\ \text{pol},\qquad I=\frac{\pi(2{,}75)^4}{4}=44{,}92\ \text{pol}^4
+\]
+\[
+\sigma_{\max}=\frac{M\,c}{I}=\frac{(200)(2{,}75)}{44{,}92}=12{,}24\ \text{ksi}
+\]
+\begin{resposta}
+$\sigma_{\max}=12{,}2$ ksi no centro do eixo (tração em cima, compressão embaixo, pois $M<0$).
+\end{resposta}
+
+%---------------------------------------------------------------------
+\begin{enunciado}{Exercício 6.75}
+Determinar a tensão de flexão máxima absoluta no eixo de 1,5 pol de diâmetro que está submetido a forças concentradas. As buchas nos apoios $A$ e $B$ suportam apenas forças verticais.
+(400 lb a 12 pol de $A$; $B$ a 18 pol da carga de 400 lb; 300 lb na ponta, 15 pol após $B$.)
+
+\par\smallskip\centering\includegraphics[width=0.60\linewidth]{figuras/p6_75.png}\\[-1pt]
+{\footnotesize\itshape Problemas 6.75/6.76}
+\end{enunciado}
+
+\passo{Passo 1 --- Reações}
+$x$ a partir de $A$: 400 lb em $x=12$; $B$ em $x=30$; 300 lb em $x=45$ pol.
+\[
+\curvearrowleft\!+\ \sum M_A=0:\quad -400(12)+B_y(30)-300(45)=0\ \Rightarrow\ B_y=\frac{4800+13\,500}{30}=610\ \text{lb}\uparrow
+\]
+\[
++\!\uparrow\ \sum F_y=0:\quad A_y+610-400-300=0\ \Rightarrow\ A_y=90\ \text{lb}\uparrow
+\]
+
+\passo{Passo 2 --- Esforço cortante e momento fletor}
+\begin{itemize}
+\item $0<x<12$: \ $V=90$ lb; \ $M=90x$ \ $\Rightarrow$ \ $M_{(x=12)}=1080\ \lbpol$.
+\item $12<x<30$: \ $V=90-400=-310$ lb; \ $M_B=1080-310(18)=-4500\ \lbpol$.
+\item $30<x<45$: \ $V=-310+610=300$ lb; \ $M_{\text{ponta}}=-4500+300(15)=0$ \checkmark
+\end{itemize}
+
+\begin{center}
+\begin{tikzpicture}[x=0.16cm,y=1cm]
+\draw[line width=2.5pt,gray!70] (0,0) -- (45,0);
+\draw[carga] (12,1) -- (12,0.08) node[pos=0,above]{400 lb};
+\draw[carga] (45,1) -- (45,0.08) node[pos=0,above]{300 lb};
+\draw[reac] (0,-1) -- (0,-0.08) node[pos=0,below]{$A_y=90$ lb};
+\draw[reac] (30,-1) -- (30,-0.08) node[pos=0,below]{$B_y=610$ lb};
+\node[above left] at (0,0) {$A$}; \node[above left] at (30,0) {$B$};
+\foreach \a/\b/\t in {0/12/12 pol,12/30/18 pol,30/45/15 pol}{
+ \draw[|-|,thin] (\a,-1.75) -- (\b,-1.75) node[midway,fill=white,font=\scriptsize]{\t};}
+\begin{scope}[yshift=-3.6cm]
+\draw[->] (0,0) -- (50,0) node[right]{$x$}; \node[left] at (0,0.5) {$V$ (lb)};
+\draw[diag] (0,0) -- (0,0.29) -- (12,0.29) -- (12,-1.0) -- (30,-1.0) -- (30,0.97) -- (45,0.97) -- (45,0) -- cycle;
+\node[font=\scriptsize,above] at (6,0.29) {$90$};
+\node[font=\scriptsize,below] at (21,-1.0) {$-310$};
+\node[font=\scriptsize,above] at (37.5,0.97) {$300$};
+\end{scope}
+\begin{scope}[yshift=-6.0cm]
+\draw[->] (0,0) -- (50,0) node[right]{$x$}; \node[left] at (0,0.5) {$M$ ($\lbpol$)};
+\draw[diag,fill=verm!15,draw=verm] (0,0) -- (12,0.29) -- (30,-1.2) -- (45,0) -- cycle;
+\node[font=\scriptsize,above] at (12,0.29) {$1080$};
+\node[font=\scriptsize,below,verm] at (30,-1.2) {$-4500$ (em $B$)};
+\end{scope}
+\end{tikzpicture}
+\end{center}
+
+\passo{Passo 3 --- Momento máximo absoluto}
+$|M|_{\max}=4500\ \lbpol$, no mancal $B$ (o trecho em balanço com 300 lb domina).
+
+\passo{Passo 4 --- Tensão}
+\[
+c=0{,}75\ \text{pol},\qquad I=\frac{\pi(0{,}75)^4}{4}=0{,}2485\ \text{pol}^4
+\]
+\[
+\sigma_{\max}=\frac{M\,c}{I}=\frac{(4500)(0{,}75)}{0{,}2485}=13\,581\ \text{psi}
+\]
+\begin{resposta}
+$\sigma_{\max}=13{,}6$ ksi, na seção do apoio $B$.
+\end{resposta}
+
+%---------------------------------------------------------------------
+\begin{enunciado}{Exercício 6.76}
+Determinar o menor diâmetro admissível do eixo submetido a forças concentradas. As buchas nos apoios $A$ e $B$ suportam apenas forças verticais e a tensão de flexão admissível é $\sigma_{\text{adm}}=22$ ksi.
+(Mesmo carregamento do 6.75.)
+
+\par\smallskip\centering\includegraphics[width=0.42\linewidth]{figuras/p6_75.png}\\[-1pt]
+{\footnotesize\itshape Problemas 6.75/6.76 (mesma figura)}
+\end{enunciado}
+
+\passo{Passo 1 --- Momento máximo (do 6.75)}
+O carregamento não depende do diâmetro, então as reações e o diagrama de momento são os mesmos:
+$|M|_{\max}=4500\ \lbpol$ (em $B$).
+
+\passo{Passo 2 --- Isolar o diâmetro na fórmula da flexão}
+\[
+\sigma_{\text{adm}}=\frac{Mc}{I}=\frac{Mc}{\pi c^4/4}=\frac{4M}{\pi c^3}
+\ \Rightarrow\
+c^3=\frac{4M}{\pi\,\sigma_{\text{adm}}}=\frac{4(4500)}{\pi(22\,000)}=0{,}2604\ \text{pol}^3
+\]
+\[
+c=0{,}6386\ \text{pol}\qquad\Rightarrow\qquad d=2c=1{,}277\ \text{pol}
+\]
+\textbf{Verificação:} $\sigma=\dfrac{32(4500)}{\pi(1{,}277)^3}=22{,}0$ ksi \checkmark
+
+\begin{resposta}
+$d_{\min}=1{,}28$ pol \quad (se pedir em frações de $\tfrac18$ pol: usar $1\tfrac38$ pol).
+\end{resposta}
+
+\end{document}

@@ -1,0 +1,46 @@
+{
+  "n": 12503,
+  "area": 2.5,
+  "length": 110.0,
+  "nu": 0.5,
+  "offset": 0.002,
+  "E": 1042.078860465116,
+  "intercept": 0.4074832441860474,
+  "r2": 0.9998562577215462,
+  "G": 347.3596201550386,
+  "fit_start": 161,
+  "fit_end": 320,
+  "yield_index": 1124,
+  "fraction": 0.7659927032379419,
+  "yield_strain": 0.012777563503695234,
+  "yield_stress": 11.638554338707198,
+  "resilience": 0.06499313642855277,
+  "recorded_energy": 3.7421977436363654,
+  "final_strain": 0.16416363636363637,
+  "final_stress": 26.51824,
+  "max_force": 67.378,
+  "max_stress": 26.9512,
+  "peak_strain": 0.14439090909090907,
+  "peak_index": 11189,
+  "work_j": 1.0291043795,
+  "sensitivity": [
+    [
+      0.2,
+      0.4,
+      1042.078860465116
+    ],
+    [
+      0.2,
+      0.6,
+      1011.0167355147194
+    ],
+    [
+      0.3,
+      0.6,
+      995.561139904434
+    ]
+  ],
+  "nu_status": "ν = 0,5 confirmado na anotação do PDF.",
+  "toughness": 3.7421977436363654,
+  "fracture_assumption": "Registro adotado como ensaio completo até a ruptura."
+}

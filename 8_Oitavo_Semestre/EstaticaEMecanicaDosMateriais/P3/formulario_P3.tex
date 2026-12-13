@@ -1,0 +1,506 @@
+\documentclass[9pt]{extarticle}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[brazil]{babel}
+\usepackage{amsmath,amssymb}
+\usepackage{icomma}
+\usepackage[a4paper,margin=0.9cm]{geometry}
+\usepackage{multicol}
+\usepackage{xcolor}
+\usepackage[most]{tcolorbox}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta}
+\tikzset{carga/.style={-{Stealth[length=2.2mm]},thick,verm},reac/.style={-{Stealth[length=2.2mm]},thick,verde},diag/.style={thick,azul,fill=azul!15}}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{array}
+\setlist{nosep,leftmargin=1.1em}
+\setlength{\columnsep}{0.5cm}
+\setlength{\columnseprule}{0.3pt}
+\setlength{\parindent}{0pt}
+\pagestyle{empty}
+
+\definecolor{azul}{HTML}{1F4E79}
+\definecolor{verm}{HTML}{9C2A2A}
+\definecolor{verde}{HTML}{2E6B30}
+\newtcolorbox{secao}[2][azul]{colback=#1!4,colframe=#1,title={\bfseries #2},fonttitle=\small,
+  left=3pt,right=3pt,top=2pt,bottom=2pt,boxsep=1pt,before skip=4pt,after skip=4pt}
+\newtcolorbox{chave}{colback=yellow!12,colframe=orange!70!black,left=3pt,right=3pt,top=1pt,bottom=1pt,boxsep=1pt,before skip=3pt,after skip=3pt}
+
+\begin{document}
+\begin{center}
+{\large\bfseries FORMULÁRIO --- P3 \quad Torção (Cap.~5) e Flexão (Cap.~6)}\\[-1pt]
+{\footnotesize Resistência dos Materiais (Hibbeler) \;\textperiodcentered{}\; Estática e Mecânica dos Materiais}
+\end{center}
+\vspace{-6pt}
+\begin{multicols}{2}
+
+%======================= TORÇÃO =======================
+\begin{secao}{1. TORÇÃO --- Tensão de cisalhamento}
+\textbf{Distribuição linear} com o raio (zero no centro, máxima na superfície):
+\[
+\tau(\rho)=\frac{\rho}{c}\,\tau_{\max}
+\qquad
+\boxed{\tau_{\max}=\frac{T\,c}{J}}
+\qquad
+\tau=\frac{T\rho}{J}
+\]
+$T$ = torque interno na seção; $c$ = raio externo; $J$ = momento polar de inércia.
+
+\textbf{Eixo maciço} (raio $c$, diâmetro $d$):
+\[
+J=\frac{\pi c^4}{2}=\frac{\pi d^4}{32}
+\;\Rightarrow\;
+\boxed{\tau_{\max}=\frac{2T}{\pi c^3}=\frac{16\,T}{\pi d^3}}
+\]
+\textbf{Eixo tubular} ($c_o$ ext., $c_i$ int.):
+\[
+J=\frac{\pi}{2}\left(c_o^4-c_i^4\right)=\frac{\pi}{32}\left(d_o^4-d_i^4\right),
+\qquad \tau_{\max}=\frac{T\,c_o}{J}
+\]
+\textbf{Tubo de parede fina:} $J\approx 2\pi r_m^3 t$ \;($r_m$ = raio médio).
+
+\textbf{Projeto (dimensionar):}
+\[
+d_{\min}=\left(\frac{16\,T}{\pi\,\tau_{\text{adm}}}\right)^{1/3}
+\qquad
+c_i=\left(c_o^4-\frac{2\,T\,c_o}{\pi\,\tau_{\text{adm}}}\right)^{1/4}
+\]
+\end{secao}
+
+\begin{secao}{2. Potência $\times$ torque (eixos de transmissão)}
+\[
+\boxed{P=T\,\omega}\qquad \omega=2\pi f\qquad f\,[\mathrm{Hz}]=\frac{n\,[\mathrm{rpm}]}{60}
+\]
+\[
+\omega\,[\mathrm{rad/s}]=n\,[\mathrm{rpm}]\cdot\frac{2\pi}{60}
+\]
+\[
+T=\frac{P}{\omega}\qquad \text{(SI: } P\text{ em W} = \mathrm{N\,m/s},\;T\text{ em N\textperiodcentered{}m)}
+\]
+\begin{chave}\footnotesize
+\textbf{hp:} $1\,\text{hp}=550\ \text{pé\textperiodcentered{}lb/s}=6600\ \text{lb\textperiodcentered{}pol/s}=745{,}7\ \text{W}$.\\
+Use $P$ em lb\textperiodcentered{}pol/s $\Rightarrow$ $T$ em lb\textperiodcentered{}pol $\Rightarrow$ $\tau$ em psi (com $d$ em pol).\\
+\textbf{SI:} $P$ em W (=N\textperiodcentered{}m/s) $\Rightarrow$ $T$ em N\textperiodcentered{}m $\Rightarrow$ $\tau$ em Pa (com $d$ em m) $\div 10^6\to$ MPa.\\
+\textbf{Atalho SI:} $T$ em N\textperiodcentered{}mm ($\times1000$) e $d$ em mm $\Rightarrow$ $\tau$ sai \textbf{direto em MPa} (1 N/mm$^2$ = 1 MPa).
+\end{chave}
+\end{secao}
+
+\begin{secao}{3. Torque interno, diagrama e ângulo de torção}
+\begin{itemize}
+\item \textbf{Método das seções:} corte o eixo, $\sum M_x=0$ no pedaço $\Rightarrow T$ interno.
+\item \textbf{Sinal (mão direita):} polegar saindo da seção $\Rightarrow T>0$.
+\item Mancais lisos (``não resistem a torque'') $\Rightarrow$ não entram no $\sum M_x$.
+\item Torque distribuído $t(x)$: $T(x)=\int t\,dx$ (área sob $t$).
+\item $\tau_{\max}$ \textbf{absoluta}: no trecho de maior $|T|/J$.
+\end{itemize}
+\[
+\phi=\frac{T L}{J G}\qquad \phi=\sum\frac{T_i L_i}{J_i G_i}\qquad
+G=\frac{E}{2(1+\nu)}
+\]
+\end{secao}
+
+\begin{secao}{4. Distribuição de $\tau$ (o que desenhar)}
+\begin{minipage}{0.44\linewidth}
+\begin{tikzpicture}[scale=0.62]
+\draw[thick] (0,0) circle (1.3);
+\draw[thick] (0,0) -- (1.3,0);
+\foreach \r in {0.3,0.6,0.9,1.2}{\draw[->,verm] (\r,0) -- (\r,\r*0.85);}
+\draw[verm] (0,0) -- (1.3,1.1);
+\node[font=\scriptsize,right] at (1.3,1.1) {$\tau_{\max}$};
+\node[font=\scriptsize] at (0,-1.6) {maciço};
+\begin{scope}[xshift=3.5cm]
+\draw[thick] (0,0) circle (1.3); \draw[thick] (0,0) circle (0.7);
+\draw[thick] (0.7,0) -- (1.3,0);
+\foreach \r in {0.75,1.0,1.25}{\draw[->,verm] (\r,0) -- (\r,\r*0.85);}
+\draw[verm,dashed] (0,0)--(0.7,0.6); \draw[verm] (0.7,0.6) -- (1.3,1.1);
+\node[font=\scriptsize] at (0,-1.6) {tubo};
+\end{scope}
+\end{tikzpicture}
+\end{minipage}\hfill
+\begin{minipage}{0.53\linewidth}\footnotesize
+$\tau$ cresce linearmente com $\rho$. No tubo: $\tau_i=\dfrac{c_i}{c_o}\tau_{\max}$.\\[2pt]
+\textbf{Elemento de volume} na superfície: cisalhamento puro --- $\tau$ nas 4 faces (pares iguais, formando binários opostos).
+\end{minipage}
+\end{secao}
+
+\begin{secao}{5. Arredondar frações de 1/8 pol}
+\footnotesize
+\begin{tabular}{@{}*{8}{c}@{}}
+\toprule
+$1/8$&$1/4$&$3/8$&$1/2$&$5/8$&$3/4$&$7/8$&$1$\\
+0,125&0,250&0,375&0,500&0,625&0,750&0,875&1,000\\
+\bottomrule
+\end{tabular}\\[2pt]
+\textbf{Diâmetro mínimo} (maciço) $\Rightarrow$ arredonde \textbf{para cima}.\\
+\textbf{Diâmetro interno máximo} (tubo) $\Rightarrow$ arredonde \textbf{para baixo}\\
+(senão a parede fica fina demais e $\tau>\tau_{\text{adm}}$). \textbf{Sempre verifique!}
+\end{secao}
+
+\begin{secao}{6. Unidades e materiais}
+\footnotesize
+$1\ \text{pé}=12\ \text{pol}$;\; $1\ \text{pol}=25{,}4$ mm;\; $1\ \text{lb}=4{,}448$ N;\; $1\ \text{kip}=1000$ lb;\\
+$1\ \text{ksi}=1000\ \text{psi}=6{,}895$ MPa;\; $1\ \text{MPa}=1\ \text{N/mm}^2=10^6$ Pa.\\[3pt]
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Material & $E$ & $G$\\ \midrule
+Aço A-36 & 200 GPa (29$\times10^3$ ksi) & 75 GPa (11$\times10^3$ ksi)\\
+Aço inox 304 & 193 GPa (28$\times10^3$ ksi) & 75 GPa (11$\times10^3$ ksi)\\
+Al 6061-T6 & 68,9 GPa (10$\times10^3$ ksi) & 26 GPa (3,7$\times10^3$ ksi)\\
+\bottomrule
+\end{tabular}
+\end{secao}
+
+
+%======================= FLEXÃO =======================
+\begin{secao}[verm]{7. FLEXÃO --- Reações e esforços internos}
+\begin{itemize}
+\item \textbf{Equilíbrio:} $\sum F_x=0,\ \sum F_y=0,\ \sum M=0$. Faça $\sum M$ num apoio (elimina 1 incógnita), depois $\sum F_y$ para a outra.
+\item Pino: 2 reações; rolete: 1; engaste: 3 ($A_x,A_y,M_A$).
+\item \textbf{Mancais / buchas} que ``suportam só forças verticais'' $=$ apoios simples.
+\item \textbf{Sinal positivo} (convenção Hibbeler): $V$ positivo gira o pedaço no sentido horário; $M$ positivo ``sorri'' (comprime em cima, traciona em baixo).
+\end{itemize}
+\[
+\frac{dV}{dx}=-w(x)\qquad \frac{dM}{dx}=V
+\qquad \Delta M=\int V\,dx\ \ (\text{área de }V)
+\]
+{\footnotesize ($w$ = carga distribuída, positiva \textbf{para baixo}.)}
+\begin{itemize}
+\item Força concentrada $\Rightarrow$ salto em $V$; binário $\Rightarrow$ salto em $M$.
+\item $|M|_{\max}$ ocorre onde $V=0$ (ou muda de sinal), em cargas concentradas ou em apoios.
+\item Em balanço (vão livre) com carga na ponta: $M_{\text{apoio}}=-P\,a$.
+\end{itemize}
+\end{secao}
+
+\begin{secao}[verm]{8. Fórmula da flexão}
+\[
+\boxed{\sigma=-\frac{M\,y}{I}}\qquad
+\boxed{\sigma_{\max}=\frac{M\,c}{I}=\frac{M}{S}}\qquad S=\frac{I}{c}
+\]
+$y$ medido a partir da \textbf{linha neutra} (passa pelo centroide);\\
+$c$ = distância da LN à fibra mais afastada. $\sigma$ varia linearmente com $y$.
+
+\textbf{Eixo circular maciço:}
+\[
+I=\frac{\pi c^4}{4}=\frac{\pi d^4}{64}
+\;\Rightarrow\;
+\boxed{\sigma_{\max}=\frac{4M}{\pi c^3}=\frac{32\,M}{\pi d^3}}
+\]
+\[
+d_{\min}=\left(\frac{32\,M}{\pi\,\sigma_{\text{adm}}}\right)^{1/3}
+\]
+\textbf{Retângulo} $b\times h$: $I=\dfrac{bh^3}{12}$, \ $S=\dfrac{bh^2}{6}$, \ $\sigma_{\max}=\dfrac{6M}{bh^2}$.\\[2pt]
+\textbf{Tubo circular:} $I=\dfrac{\pi}{4}(c_o^4-c_i^4)$. \quad
+\textbf{Triângulo} (centroide): $I=\dfrac{bh^3}{36}$, $\bar y=\dfrac h3$ da base.
+\end{secao}
+
+\begin{secao}[verm]{9. Seções compostas (I, T, U, caixão)}
+\[
+\bar y=\frac{\sum \tilde y_i A_i}{\sum A_i}
+\qquad
+I=\sum\left(\bar I_i+A_i\,d_i^2\right)
+\]
+$d_i$ = distância do centroide da parte $i$ até a LN.\\
+\textbf{Seção não simétrica:} $c_{\text{sup}}\neq c_{\text{inf}}$ --- calcule $\sigma$ em cima e em baixo.
+Com $\sigma_{t,\text{adm}}\neq\sigma_{c,\text{adm}}$: $M=\dfrac{\sigma_{\text{adm}} I}{c}$ para cada fibra, use o \textbf{menor}.\\[2pt]
+\textbf{Força resultante numa parte} (ex.: mesa): $F=\sigma_{\text{médio}}\cdot A_{\text{parte}}=\dfrac{\sigma_1+\sigma_2}{2}A$.
+\end{secao}
+
+\begin{secao}[verm]{10. Momentos máximos de casos clássicos}
+\footnotesize
+\begin{tabular}{@{}ll@{}}
+\toprule
+Biapoiada, $P$ no meio & $M_{\max}=PL/4$\\
+Biapoiada, $P$ a $a$ e $b$ dos apoios & $M_{\max}=Pab/L$\\
+Biapoiada, $w$ uniforme & $M_{\max}=wL^2/8$\\
+Balanço, $P$ na ponta & $|M|_{\max}=PL$ (engaste)\\
+Balanço, $w$ uniforme & $|M|_{\max}=wL^2/2$\\
+2 cargas $P$ simétricas, a $a$ dos apoios & $M=Pa$ (constante)\\
+\bottomrule
+\end{tabular}
+\end{secao}
+
+\begin{secao}[verde]{11. Analogia Torção $\leftrightarrow$ Flexão (eixo maciço)}
+\small
+\renewcommand{\arraystretch}{2.1}
+\begin{tabular}{@{}lcc@{}}
+\toprule
+ & \textbf{Torção} & \textbf{Flexão}\\ \midrule
+Tensão máx. & $\tau=\dfrac{T\,c}{J}$ & $\sigma=\dfrac{M\,c}{I}$\\
+Inércia & $J=\dfrac{\pi d^4}{32}$ & $I=\dfrac{\pi d^4}{64}=\dfrac J2$\\
+Maciço & $\tau_{\max}=\dfrac{16\,T}{\pi d^3}$ & $\sigma_{\max}=\dfrac{32\,M}{\pi d^3}$\\
+$d_{\min}$ & $\left(\dfrac{16\,T}{\pi\,\tau_{\text{adm}}}\right)^{1/3}$ & $\left(\dfrac{32\,M}{\pi\,\sigma_{\text{adm}}}\right)^{1/3}$\\
+\bottomrule
+\end{tabular}
+\end{secao}
+
+\begin{secao}[verm]{12. Convenção de sinais ($V$ e $M$ positivos)}
+\begin{center}
+\begin{tikzpicture}[scale=0.85,>=stealth]
+% segmento esquerdo
+\fill[gray!20] (0,0) rectangle (1.6,0.6); \draw (0,0) rectangle (1.6,0.6);
+\draw[->,thick,verm] (1.6,1.0) -- (1.6,0.65); \node[verm,font=\scriptsize,right] at (1.6,1.05) {$V$};
+\draw[->,thick,azul] (1.6,0.3) ++(-70:0.5) arc (-70:60:0.5) node[above right,font=\scriptsize,inner sep=1pt]{$M$};
+% segmento direito
+\fill[gray!20] (3.3,0) rectangle (4.9,0.6); \draw (3.3,0) rectangle (4.9,0.6);
+\draw[->,thick,verm] (3.3,-0.4) -- (3.3,-0.05); \node[verm,font=\scriptsize,left] at (3.3,-0.45) {$V$};
+\draw[->,thick,azul] (3.3,0.3) ++(250:0.5) arc (250:120:0.5) node[above left,font=\scriptsize,inner sep=1pt]{$M$};
+% viga sorrindo
+\begin{scope}[xshift=5.8cm]
+\draw[thick] (0,0.45) .. controls (0.8,0.05) and (1.6,0.05) .. (2.4,0.45);
+\draw[thick] (0,0.05) .. controls (0.8,-0.35) and (1.6,-0.35) .. (2.4,0.05);
+\node[font=\scriptsize] at (1.2,0.55) {compressão};
+\node[font=\scriptsize] at (1.2,-0.5) {tração};
+\node[font=\scriptsize,azul] at (1.2,-0.85) {$M>0$: ``sorri''};
+\end{scope}
+\end{tikzpicture}
+\end{center}
+\vspace{-4pt}{\footnotesize Na face \textbf{direita} do pedaço esquerdo: $V$ para baixo e $M$ anti-horário são positivos (e o oposto na face esquerda do pedaço direito). Com $M>0$ a fibra de cima é comprimida ($y>0\Rightarrow\sigma<0$).}
+\end{secao}
+
+\begin{secao}[azul]{13. Modelos de questão (tipo da lista)}
+\footnotesize
+\textbf{(A) Dados $P$, rotação e $d$ $\to$ $\tau_{\max}$} (5.25, 5.30)\\
+$P\ (\text{hp}\times6600\to\text{lb\textperiodcentered{}pol/s})$; \ $\omega=n\cdot2\pi/60$; \ $T=P/\omega$; \ $\tau_{\max}=16T/(\pi d^3)$.\\[3pt]
+\textbf{(B) Dados $P$, rotação e $\tau_{\text{adm}}$ $\to$ $d_{\min}$} (5.26)\\
+$T=P/\omega$; \ $d=\sqrt[3]{16T/(\pi\tau_{\text{adm}})}$; \ arredondar \textbf{para cima} (1/8 pol).\\[3pt]
+\textbf{(C) Tubo: $P$, $\omega$, $d_o$, $\tau_{\text{adm}}$ $\to$ $d_i$ máximo} (5.29)\\
+$T=P/\omega$; \ $J_{\text{nec}}=T c_o/\tau_{\text{adm}}$; \ $c_i^4=c_o^4-2J_{\text{nec}}/\pi$; \ $d_i=2c_i$; arredondar \textbf{para baixo}.\\[3pt]
+\textbf{(D) Eixo em mancais com forças $\to$ $\sigma_{\max}$} (6.59, 6.63, 6.75)\\
+(1) $\sum M_A=0\Rightarrow B_y$; \ $\sum F_y=0\Rightarrow A_y$.\\
+(2) $M$ em cada \textbf{ponto crítico} (apoios e cargas) pelo método das seções: some os momentos das forças de um lado.\\
+(3) $|M|_{\max}$ (atenção: em balanço o máximo costuma ser \textbf{no apoio}).\\
+(4) $\sigma_{\max}=32|M|_{\max}/(\pi d^3)$.\\[3pt]
+\textbf{(E) Mesmo eixo com $\sigma_{\text{adm}}$ $\to$ $d_{\min}$} (6.76)\\
+$d=\sqrt[3]{32|M|_{\max}/(\pi\sigma_{\text{adm}})}$.\\[3pt]
+\textbf{(F) Rodeiro / cargas simétricas} (6.63): entre as rodas $M=P\cdot a$ constante ($a$ = distância mancal até a roda).
+\end{secao}
+
+\begin{secao}[verde]{14. Conversões prontas}
+\footnotesize
+\begin{tabular}{@{}ll@{}}
+\toprule
+$1/10$ hp & $=55$ pé\textperiodcentered{}lb/s $=660$ lb\textperiodcentered{}pol/s\\
+$500$ hp & $=3{,}3\times10^6$ lb\textperiodcentered{}pol/s\\
+$150$ rpm & $=15{,}71$ rad/s\qquad $300$ rpm $=31{,}42$ rad/s\\
+$1$ rpm & $=0{,}10472$ rad/s \qquad $1$ Hz $=2\pi$ rad/s $=60$ rpm\\
+$1$ kip\textperiodcentered{}pé & $=12$ kip\textperiodcentered{}pol\\
+\bottomrule
+\end{tabular}
+\end{secao}
+
+\begin{secao}[verde]{15. Roteiro de prova e erros comuns}
+\footnotesize
+\textbf{Torção:} (1) converter potência e rotação (rad/s!); (2) $T=P/\omega$; (3) $J$; (4) $\tau=Tc/J$ ou isolar $d$; (5) arredondar e \textbf{verificar}.\\[2pt]
+\textbf{Flexão:} (1) DCL e reações; (2) $M$ nos pontos críticos ou diagramas $V$/$M$; (3) $|M|_{\max}$; (4) $I$ e $c$; (5) $\sigma=Mc/I$ ou isolar $d$.\\[2pt]
+\textbf{Erros comuns:} misturar pé com pol; usar $d$ no lugar de $c=d/2$; rpm $\neq$ rad/s; $I$ (flexão) $\neq$ $J$ (torção); esquecer que mancal só dá força (não momento); trocar o arredondamento ($d_{\min}$ sobe, $d_i$ desce).
+\end{secao}
+
+\end{multicols}
+
+
+%======================= PÁGINA EXTRA: V e M =======================
+\newpage
+\begin{center}
+{\large\bfseries ESFORÇO CORTANTE ($V$) E MOMENTO FLETOR ($M$) --- entendendo passo a passo}
+\end{center}
+\vspace{-6pt}
+\begin{multicols}{2}
+
+\begin{secao}[verm]{16. A ideia: ``serrar'' a viga num ponto $x$}
+Corte a viga num ponto qualquer. O pedaço da \textbf{esquerda} continua parado, então o pedaço da direita tem que segurá-lo com:
+\begin{itemize}
+\item uma \textbf{força vertical $V$} (esforço cortante): impede o pedaço de subir/descer. Mede o efeito ``tesoura'' naquele ponto;
+\item um \textbf{binário $M$} (momento fletor): impede o pedaço de girar. Mede o quanto a viga está sendo \textbf{dobrada} ali.
+\end{itemize}
+$V$ e $M$ são \textbf{esforços internos}: mudam de ponto para ponto. O diagrama é só o gráfico deles ao longo de $x$.
+
+\begin{center}
+\begin{tikzpicture}[x=5cm,y=1cm,font=\scriptsize]
+\fill[gray!20] (0,0) rectangle (1.05,0.18); \draw (0,0) rectangle (1.05,0.18);
+\fill[orange!45] (0,0) rectangle (0.40,0.18);
+\draw[carga] (0,0.85) -- (0,0.21) node[pos=0,above]{12 kN};
+\draw[carga] (0.65,0.85) -- (0.65,0.21) node[pos=0,above]{8 kN};
+\draw[reac] (0.25,-0.65) -- (0.25,-0.03) node[pos=0,below]{$A=19{,}75$};
+\draw[reac] (1.05,-0.65) -- (1.05,-0.03) node[pos=0,below]{$B=0{,}25$};
+\draw[dashed,thick,orange!70!black] (0.40,-0.45) -- (0.40,0.75) node[above]{corte};
+\end{tikzpicture}
+
+\smallskip
+\begin{tikzpicture}[x=5cm,y=1cm,font=\scriptsize]
+\fill[orange!45] (0,0) rectangle (0.40,0.18); \draw (0,0) rectangle (0.40,0.18);
+\draw[carga] (0,0.85) -- (0,0.21) node[pos=0,above]{12 kN};
+\draw[reac] (0.25,-0.65) -- (0.25,-0.03) node[pos=0.2,left]{19,75 kN};
+\draw[carga,azul] (0.40,0.85) -- (0.40,0.21) node[pos=0,above]{$V$};
+\begin{scope}[shift={(0.40,0.09)},x=1cm,y=1cm]
+\draw[-{Stealth[length=2mm]},thick,azul] (-70:0.45) arc (-70:75:0.45);
+\node[azul,right] at (0.45,0) {$M$};
+\end{scope}
+\draw[|-|,thin] (0,-0.95) -- (0.40,-0.95) node[midway,fill=white]{$x=0{,}40$ m};
+\draw[|-|,thin] (0.25,-1.4) -- (0.40,-1.4) node[midway,below]{0,15};
+\node[right,align=left,text width=3.3cm] at (0.55,0.1) {pedaço da esquerda:\\ $V$ \textbf{para baixo} e $M$ \textbf{anti-horário} na face do corte são os sentidos \textbf{positivos}.};
+\end{tikzpicture}
+\end{center}
+\end{secao}
+
+\begin{secao}[verm]{17. Como calcular $V$ e $M$ num ponto $x$}
+\textbf{Olhando o pedaço da ESQUERDA} (força para cima $=+$):
+\[
+\boxed{V(x)=\sum F_{\uparrow}^{\,\text{esq}}}
+\qquad
+\boxed{M(x)=\sum F_{\uparrow}^{\,\text{esq}}\cdot\underbrace{(x-x_i)}_{\text{distância até o corte}}}
+\]
+{\footnotesize Binário aplicado à esquerda: horário soma $+M_0$ em $M$; anti-horário subtrai.}
+
+\textbf{Olhando o pedaço da DIREITA} (mesmo resultado):
+\[
+V(x)=-\sum F_{\uparrow}^{\,\text{dir}}\qquad M(x)=\sum F_{\uparrow}^{\,\text{dir}}\cdot(x_i-x)
+\]
+\begin{chave}\footnotesize
+\textbf{Exemplo (6.59), corte em $x=0{,}40$ m:}\\
+$V=-12+19{,}75=\mathbf{+7{,}75\ kN}$\\
+$M=-12(0{,}40)+19{,}75(0{,}15)=-4{,}80+2{,}96=\mathbf{-1{,}84}\ \textbf{kN\textperiodcentered{}m}$\\
+A carga de 8 kN está à \textbf{direita} do corte: \textbf{não entra}.\\
+\textbf{Dica:} escolha o lado com \textbf{menos forças}.
+\end{chave}
+\end{secao}
+
+\begin{secao}[verm]{18. O que o sinal de $M$ quer dizer}
+\begin{center}
+\begin{tikzpicture}[font=\scriptsize]
+\draw[thick] (0,0.4) .. controls (0.7,0) and (1.5,0) .. (2.2,0.4);
+\draw[thick] (0,0.1) .. controls (0.7,-0.3) and (1.5,-0.3) .. (2.2,0.1);
+\node at (1.1,0.55) {compressão};
+\node at (1.1,-0.45) {tração};
+\node[azul] at (1.1,-0.8) {$M>0$: ``sorriso'' $\cup$};
+\begin{scope}[xshift=3.3cm]
+\draw[thick] (0,0) .. controls (0.7,0.4) and (1.5,0.4) .. (2.2,0);
+\draw[thick] (0,-0.3) .. controls (0.7,0.1) and (1.5,0.1) .. (2.2,-0.3);
+\node at (1.1,0.55) {tração};
+\node at (1.1,-0.45) {compressão};
+\node[verm] at (1.1,-0.8) {$M<0$: ``carranca'' $\cap$};
+\end{scope}
+\end{tikzpicture}
+\end{center}
+\vspace{-3pt}
+{\footnotesize Balanço com carga na ponta (polia de 12 kN no 6.59) puxa a ponta para baixo $\Rightarrow$ ``carranca'' no apoio $\Rightarrow M_A<0$. Para $\sigma=Mc/I$ usa-se $|M|$; o sinal só diz \textbf{qual face} é tracionada.}
+\end{secao}
+
+\begin{secao}[verm]{19. Regras para desenhar os diagramas rápido}
+\footnotesize
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}p{2.5cm}>{\raggedright\arraybackslash}p{2.85cm}@{}}
+\toprule
+\textbf{Na viga há\ldots} & \textbf{Diagrama $V$} & \textbf{Diagrama $M$}\\ \midrule
+nada (trecho vazio) & constante (horizontal) & reta inclinada\\
+carga distribuída $w$ & reta inclinada & parábola\\
+força $P$ para baixo & \textbf{salta $P$ para baixo} & ``bico'' (muda inclinação)\\
+força/reação para cima & \textbf{salta para cima} & ``bico''\\
+binário $M_0$ horário & não muda & \textbf{salta $M_0$ para cima}\\
+\bottomrule
+\end{tabular}
+\[
+\underbrace{\frac{dM}{dx}=V}_{\text{inclinação de }M\,=\,V}
+\qquad
+\underbrace{\Delta M=\text{área do diagrama }V}_{\text{entre dois pontos}}
+\qquad
+\frac{dV}{dx}=-w
+\]
+\textbf{Conferências:}
+\begin{itemize}
+\item $V$ e $M$ voltam a \textbf{zero} depois da última força (senão, erro nas reações ou nas contas);
+\item $M=0$ em \textbf{ponta livre} e em \textbf{apoio simples de extremidade};
+\item $|M|_{\max}$ fica onde $V=0$ ou \textbf{troca de sinal} (inclusive num salto), ou num apoio de balanço.
+\end{itemize}
+\end{secao}
+
+\begin{secao}[azul]{20. Exemplo completo (6.59), da esquerda para a direita}
+\footnotesize
+\textbf{Passo 1 --- Reações:} $\sum M_A=0\Rightarrow B=0{,}25$ kN$\uparrow$; \ $\sum F_y=0\Rightarrow A=19{,}75$ kN$\uparrow$.
+
+\textbf{Passo 2 --- $V$ pelos saltos:} começa em 0;\\
+12 kN$\downarrow$: $0-12=\mathbf{-12}$; \ $A\uparrow$: $-12+19{,}75=\mathbf{+7{,}75}$;\\
+8 kN$\downarrow$: $7{,}75-8=\mathbf{-0{,}25}$; \ $B\uparrow$: $-0{,}25+0{,}25=\mathbf{0}$ \checkmark
+
+\textbf{Passo 3 --- $M$ pelas áreas de $V$:} começa em 0 (ponta livre).
+
+\begin{center}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Trecho & $V$ (kN) & comprimento & área de $V$ & $M$ no fim\\ \midrule
+ponta $\to A$ & $-12$ & 0,25 & $-3{,}00$ & $\mathbf{-3{,}00}$\\
+$A\to$ 8 kN & $+7{,}75$ & 0,40 & $+3{,}10$ & $+0{,}10$\\
+8 kN $\to B$ & $-0{,}25$ & 0,40 & $-0{,}10$ & $0$ \checkmark\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{center}
+\begin{tikzpicture}[x=5.6cm,y=1cm,font=\scriptsize]
+\draw[->] (0,0) -- (1.13,0) node[right]{$x$}; \node[left] at (0,0) {$V$};
+\draw[diag] (0,0) -- (0,-1.2) -- (0.25,-1.2) -- (0.25,0.775) -- (0.65,0.775) -- (0.65,-0.025) -- (1.05,-0.025) -- (1.05,0) -- cycle;
+\node[below] at (0.125,-1.2) {$-12$};
+\node[above] at (0.45,0.775) {$+7{,}75$};
+\node[below] at (0.85,-0.03) {$-0{,}25$};
+\begin{scope}[yshift=-2.4cm]
+\draw[->] (0,0) -- (1.13,0) node[right]{$x$}; \node[left] at (0,0) {$M$};
+\draw[diag,fill=verm!15,draw=verm] (0,0) -- (0.25,-1.2) -- (0.65,0.04) -- (1.05,0) -- cycle;
+\node[below,verm] at (0.25,-1.2) {$-3{,}0$ (em $A$)};
+\node[above] at (0.65,0.04) {$+0{,}10$};
+\end{scope}
+\foreach \p/\n in {0.25/A,0.65/C,1.05/B}{\draw[densely dotted,gray] (\p,0.9) -- (\p,-3.7); \node[gray] at (\p,1.05) {$\n$};}
+\end{tikzpicture}
+\end{center}
+
+\textbf{Passo 4 --- Tensão:} $|M|_{\max}=3{,}0$ kN\textperiodcentered{}m (em $A$) $\Rightarrow$
+$\sigma_{\max}=\dfrac{32(3000)}{\pi(0{,}05)^3}=245$ MPa.
+\end{secao}
+
+\begin{secao}[azul]{21. Exemplo com carga distribuída (bi-apoiada, $w$ uniforme)}
+\footnotesize
+\begin{minipage}[c]{0.48\linewidth}
+Reações: $A=B=\dfrac{wL}{2}$.\\[2pt]
+$V(x)=\dfrac{wL}{2}-wx$ \ (reta; $V=0$ em $x=L/2$).\\[2pt]
+$M(x)=\dfrac{wL}{2}x-\dfrac{w x^2}{2}$ \ (parábola).\\[2pt]
+$M_{\max}$ onde $V=0$:\\
+$M_{\max}=\text{área do triângulo de }V$\\
+$=\tfrac12\cdot\tfrac L2\cdot\tfrac{wL}{2}=\boxed{\dfrac{wL^2}{8}}$
+\end{minipage}\hfill
+\begin{minipage}[c]{0.5\linewidth}
+\centering
+\begin{tikzpicture}[x=3.6cm,y=1cm,font=\scriptsize]
+\draw[thick,gray!70,line width=2pt] (0,0) -- (1,0);
+\foreach \t in {0,0.125,...,1.01}{\draw[-{Stealth[length=1.3mm]},verm] (\t,0.5) -- (\t,0.06);}
+\draw[verm] (0,0.5) -- (1,0.5) node[midway,above]{$w$};
+\draw[reac] (0,-0.5) -- (0,-0.05); \draw[reac] (1,-0.5) -- (1,-0.05);
+\begin{scope}[yshift=-1.5cm]
+\draw[->] (0,0) -- (1.1,0); \node[left] at (0,0) {$V$};
+\draw[diag] (0,0) -- (0,0.5) -- (1,-0.5) -- (1,0) -- cycle;
+\node[right] at (0.02,0.62) {$\frac{wL}{2}$};
+\end{scope}
+\begin{scope}[yshift=-3.0cm]
+\draw[->] (0,0) -- (1.1,0); \node[left] at (0,0) {$M$};
+\draw[diag,fill=verm!15,draw=verm,domain=0:1,smooth,variable=\t] plot (\t,{2.4*\t*(1-\t)}) -- cycle;
+\node at (0.5,0.3) {$\frac{wL^2}{8}$};
+\end{scope}
+\end{tikzpicture}
+\end{minipage}
+\end{secao}
+
+\begin{secao}[verde]{22. Erros comuns em $V$ e $M$}
+\footnotesize
+\begin{itemize}
+\item Somar forças dos \textbf{dois lados} do corte: use \textbf{só um lado}.
+\item Usar a distância até o apoio em vez da distância \textbf{até o corte}.
+\item Esquecer a \textbf{reação} (ela também é força à esquerda/direita).
+\item Sinal do salto: carga \textbf{para baixo desce} $V$; reação para cima sobe $V$.
+\item Procurar $M_{\max}$ só no meio do vão: com balanço, o maior $|M|$ costuma estar \textbf{no apoio}.
+\item Carga distribuída: para o momento, troque-a pela resultante $wL$ no \textbf{centro} do trecho carregado (só a parte que está do lado escolhido).
+\item Unidades: $M$ em N\textperiodcentered{}m com $c$ em m (ou N\textperiodcentered{}mm com mm).
+\end{itemize}
+\end{secao}
+
+\end{multicols}
+
+\end{document}
