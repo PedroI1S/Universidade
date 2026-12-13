@@ -1,0 +1,566 @@
+% Pré-relatório da Etapa 1 — Aquisição de sinais e geração de PWM
+% Projeto de Controle Automático (conversor Buck com controle digital), UTFPR
+%
+% Compilar:  tectonic relatorio_etapa1.tex      (ou pdflatex/xelatex no Overleaf)
+% Figuras:   figuras/*.pdf  <- matlab/etapa1_figuras_relatorio.m
+\documentclass[conference,a4paper]{IEEEtran}
+
+% Formato pedido no slide 9: A4, margens sup./inf. 1,78 cm e esq./dir. 1,65 cm,
+% 0,51 cm entre colunas (com essas margens cada coluna fica com 8,6 cm em A4)
+\usepackage[a4paper,top=1.78cm,bottom=1.78cm,left=1.65cm,right=1.65cm,columnsep=0.51cm]{geometry}
+\usepackage[brazil]{babel}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{siunitx}
+\sisetup{output-decimal-marker={,}, group-minimum-digits=5, per-mode=symbol,
+         range-phrase={\,a\,}, range-units=single, list-final-separator={ e }}
+\DeclareSIUnit\pp{pp}
+\DeclareSIUnit\sample{S}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage[siunitx,american]{circuitikz}
+\usetikzlibrary{arrows.meta,positioning}
+\usepackage{cite}
+\usepackage{balance}
+\usepackage[hidelinks]{hyperref}
+
+% Times no texto e Courier nos quadros de código (um quadro por rotina)
+\usepackage{iftex}
+\ifXeTeX
+  \usepackage{newtxmath}
+  \usepackage[no-math]{fontspec}
+  \setmainfont{texgyretermes}[Extension=.otf, UprightFont=*-regular,
+    BoldFont=*-bold, ItalicFont=*-italic, BoldItalicFont=*-bolditalic]
+  \setmonofont{texgyrecursor}[Extension=.otf, UprightFont=*-regular,
+    BoldFont=*-bold, ItalicFont=*-italic, BoldItalicFont=*-bolditalic]
+\else
+  \usepackage[T1]{fontenc}
+  \usepackage{newtxtext}
+  \usepackage{newtxmath}
+  \usepackage{courier}
+\fi
+\renewcommand{\lstlistingname}{Quadro}
+\lstset{
+  language=C, basicstyle=\fontsize{7.2}{8.4}\selectfont\ttfamily,
+  keywordstyle=\bfseries, commentstyle=\color{black!60},
+  frame=single, framesep=1.5pt, xleftmargin=2pt, xrightmargin=2pt,
+  aboveskip=6pt, belowskip=4pt, columns=fixed, keepspaces=true,
+  showstringspaces=false, captionpos=t, abovecaptionskip=2pt,
+  morekeywords={uint16_t,uint32_t,volatile}
+}
+
+\begin{document}
+
+\title{Aquisição de Sinais e Geração de PWM com o Microcontrolador STM32F411 para o Controle Digital de um Conversor Buck}
+
+\author{\IEEEauthorblockN{Carlos Eduardo Ribas dos Santos, Danillo Alves de Campos Filho,\\
+Entony Cesar Siminhuk e Pedro Mariano}
+\IEEEauthorblockA{Projeto de Controle Automático --- Universidade Tecnológica Federal do Paraná (UTFPR)}}
+
+\maketitle
+
+\begin{abstract}
+Este pré-relatório descreve a Etapa~1 do projeto de um conversor Buck com controle digital: a cadeia de entrada e saída de sinais entre a planta e o microcontrolador. Um sinal triangular de \SI{60}{\hertz}, \SI{10}{\volt} pico a pico e \SI{5}{\volt} de \textit{offset} é reduzido por um divisor resistivo e amostrado a \SI{20}{\kilo\hertz} pelo conversor A/D de 12~bits de um STM32F411. A cada amostra, uma interrupção calcula a razão cíclica de um PWM de \SI{20}{\kilo\hertz} em contagem simétrica (UPDOWN), sincronizado com o A/D. No segundo modo de operação a razão cíclica vem de uma senoide ou de um trapézio de $N=400$ amostras gerados no próprio microcontrolador. O divisor e o filtro de saída do PWM foram projetados com valores comerciais e montados com os resistores disponíveis no laboratório; com eles, todo o sistema, incluindo o código da interrupção, foi simulado em Simulink/Simscape: a entrada do A/D ocupa \SIrange{0}{2}{\volt} (códigos 0 a 2482) e a saída filtrada do PWM reproduz o sinal medido com ondulação inferior a \SI{9}{\milli\volt\pp}. No ensaio em laboratório, o divisor entregou \SI{2,000}{\volt\pp} ao A/D, o PWM operou em \SI{20,01}{\kilo\hertz} e a saída filtrada reproduziu o triângulo (\SI{1,88}{\volt\pp}) e as referências senoidal e trapezoidal de \SI{50}{\hertz}, em concordância com a simulação.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Aquisição de sinais, conversor A/D, PWM, microcontrolador STM32, condicionamento de sinais, conversor Buck.
+\end{IEEEkeywords}
+
+% =====================================================================
+\section{Introdução}
+
+O projeto da disciplina é um conversor CC--CC Buck cuja tensão de saída é regulada por um controlador digital. O laço de controle exige três funções do microcontrolador: medir a tensão de saída por meio do conversor A/D, executar a lei de controle a uma taxa fixa e acionar a chave do conversor com um sinal PWM~\cite{erickson}. A Etapa~1 trata das duas pontas desse laço, sem ainda fechá-lo: o condicionamento do sinal medido e a geração do PWM a partir de cada amostra.
+
+A frequência de amostragem é a própria frequência de chaveamento, $f_s=f_\mathrm{PWM}=\SI{20}{\kilo\hertz}$, com uma conversão disparada pelo temporizador do PWM em cada período. Essa sincronia garante um período de amostragem constante, $T_s=\SI{50}{\micro\second}$, como pressupõe o projeto de controladores discretos~\cite{ogata}, e permite amostrar sempre no mesmo ponto da onda de chaveamento.
+
+As atividades realizadas, propostas em~\cite{carati}, foram: (1)~adquirir, com o A/D de 12~bits, um sinal triangular de \SI{60}{\hertz}/\SI{10}{\volt\pp}/\SI{5}{\volt} de \textit{offset} vindo de um gerador de sinais, por meio de um divisor resistivo; (2)~gerar um PWM de \SI{20}{\kilo\hertz} cuja razão cíclica é a própria amostra do A/D; e (3)~gerar um PWM cuja razão cíclica segue um sinal periódico (senoide e trapézio) construído no microcontrolador. A Seção~\ref{sec:cond} apresenta o projeto dos circuitos, a Seção~\ref{sec:codigo} o código do microcontrolador e a Seção~\ref{sec:result} os resultados de simulação e de laboratório.
+
+% =====================================================================
+\section{Projeto do Circuito de Condicionamento de Sinais}\label{sec:cond}
+
+Na cadeia completa do projeto, o sinal medido passa por um transdutor (divisor resistivo), por um subtrator para medição diferencial, por um ajuste de \textit{offset} e por um filtro Sallen-Key antes de chegar ao A/D. Nesta etapa, conforme o roteiro~\cite{carati}, são implementados apenas o transdutor e o filtro passa-baixas de saída (Fig.~\ref{fig:esquema}): a saída do divisor vai diretamente ao pino PA1, e os demais blocos ficam para as próximas etapas. Os valores de projeto foram calculados pelo \textit{script} \texttt{etapa1\_projeto.m} nas séries E96 (resistores) e E12 (capacitores). Como o laboratório só dispunha de resistores de \SI{390}{\ohm}, \SI{1}{\kilo\ohm}, \SI{1,5}{\kilo\ohm} e \SI{10}{\kilo\ohm} e de capacitores de \SI{100}{\nano\farad}, os circuitos foram montados com esses valores; a Tabela~\ref{tab:comp} lista os dois conjuntos, e a simulação e os resultados usam os valores montados.
+
+\begin{figure}[!t]
+\centering
+\begin{circuitikz}[scale=0.85, transform shape, font=\footnotesize]
+  % (a) Gerador e transdutor (divisor resistivo) ligado ao A/D
+  \draw (0,0) to[sV, l=$v_g$] (0,3) -- (1.8,3)
+        to[R, l=$R_1$] (1.8,1.5) to[R, l=$R_2$] (1.8,0) -- (0,0);
+  \draw (0,0) node[ground]{};
+  \node[circle, draw, inner sep=1pt] at (0.9,3.45) {1};
+  \draw (1.8,1.5) node[circ]{} -- (3.6,1.5) node[right, draw, align=center, inner sep=3pt]
+        {PA1\\ADC1\_IN1\\(12 bits)};
+  \node[circle, draw, inner sep=1pt, above=2pt] at (2.9,1.5) {2};
+  \node at (2.6,-0.8) {(a) transdutor};
+  % (b) Filtro RC-RC de saída
+  \begin{scope}[shift={(0,-3.2)}]
+  \draw (1.2,0) node[left, draw, align=center, inner sep=3pt]{PA8\\TIM1\_CH1}
+        to[R, l=$R_4$, *-] (3.2,0) node[circ]{} to[R, l=$R_3$] (5.4,0) node[circ]{} -- (6.2,0) node[ocirc]{};
+  \draw (3.2,0) to[C, l_=$C_4$] (3.2,-1.4) node[ground]{};
+  \draw (5.4,0) to[C, l_=$C_3$] (5.4,-1.4) node[ground]{};
+  \node[circle, draw, inner sep=1pt] at (1.7,0.55) {3};
+  \node[circle, draw, inner sep=1pt] at (6.2,0.55) {4};
+  \node[right] at (6.3,0) {osc.};
+  \node at (3.6,-2.3) {(b) filtro passa-baixas de saída};
+  \end{scope}
+\end{circuitikz}
+\caption{Circuitos desta etapa: (a) divisor resistivo entre o gerador (ponto~1) e a entrada do A/D (ponto~2); (b) filtro RC-RC entre o PWM (ponto~3) e o osciloscópio (ponto~4).}
+\label{fig:esquema}
+\end{figure}
+
+\subsection{Transdutor: divisor resistivo}
+
+O gerador fornece um triângulo de \SIrange{0}{10}{\volt} (\SI{10}{\volt\pp} com \SI{5}{\volt} de \textit{offset}), que a especificação pede reduzido para \SIrange{0}{2}{\volt}:
+\begin{equation}
+  V_\mathrm{ADC}=v_g\,\frac{R_2}{R_1+R_2}, \qquad R_1=R_2\left(\frac{\SI{10}{\volt}}{\SI{2}{\volt}}-1\right).
+\end{equation}
+Com $R_2=\SI{1}{\kilo\ohm}$, o projeto resulta em $R_1=\SI{4,02}{\kilo\ohm}$ (E96) e $k=0{,}1992$. Na montagem foram usados $R_1=\SI{10}{\kilo\ohm}$ e $R_2=\SI{1,5}{\kilo\ohm}+\SI{1}{\kilo\ohm}=\SI{2,5}{\kilo\ohm}$, que mantêm a razão $R_1=4R_2$ e dão $k=0{,}2$ exato, ou seja, \SIrange{0}{2}{\volt} no PA1. A carga vista pelo gerador é de \SI{12,5}{\kilo\ohm}, a potência em $R_1$ é de \SI{6,4}{\milli\watt} e a resistência de Thévenin vista pelo A/D é de \SI{2}{\kilo\ohm}, muito abaixo do máximo de cerca de \SI{80}{\kilo\ohm} que o \textit{datasheet} admite para 84 ciclos de amostragem a \SI{25}{\mega\hertz}~\cite{ds_f411}. Para a medição da saída do Buck (\SIrange{0}{30}{\volt}) o mesmo cálculo resulta em $R_1=\SI{14}{\kilo\ohm}$.
+
+Sem um amplificador entre o divisor e o pino, nada limita a tensão no PA1: se o gerador for ajustado para \SI{20}{\volt\pp} por engano (por exemplo, no modo de carga de \SI{50}{\ohm}), o pino receberia \SI{4}{\volt}, acima do limite do STM32F411. Por isso, o ponto~2 é conferido no osciloscópio antes de ser ligado à placa.
+
+\subsection{Filtro \textit{anti-aliasing}}
+
+Sem o filtro Sallen-Key~\cite{sallen}, que entra nas próximas etapas, o sinal de teste não sofre \textit{aliasing} perceptível. As harmônicas de um triângulo de amplitude $A$ decaem com $8A/(\pi^2 n^2)$, e a primeira acima de $f_s/2=\SI{10}{\kilo\hertz}$ ($n=167$, já que só há harmônicas ímpares) tem cerca de \SI{29}{\micro\volt} na entrada do A/D ($A=\SI{1}{\volt}$), bem abaixo do LSB de \SI{0,806}{\milli\volt}. Na medição da tensão do Buck, porém, a ondulação de chaveamento e o ruído exigirão o filtro antes da amostragem.
+
+\subsection{Filtro passa-baixas de saída}
+
+Para observar no osciloscópio o valor médio do PWM (ponto~4), o pino PA8 alimenta um filtro passivo RC-RC de 2ª~ordem (Fig.~\ref{fig:esquema}b). No projeto, cada seção tem frequência de corte de \SI{1}{\kilo\hertz} e a segunda tem impedância dez vezes maior para não carregar a primeira:
+\begin{equation}
+  H_o(s)=\frac{1}{R_4C_4R_3C_3\,s^2+(R_4C_4+R_3C_3+R_4C_3)\,s+1}.
+\end{equation}
+O projeto, com $C_4=\SI{100}{\nano\farad}$ e $C_3=\SI{10}{\nano\farad}$, resulta em $R_4=\SI{1,58}{\kilo\ohm}$ e $R_3=\SI{15,8}{\kilo\ohm}$ (banda de \SI{604}{\hertz}). Como só havia capacitores de \SI{100}{\nano\farad}, a montagem usa duas seções iguais, $R_4=R_3=\SI{1,5}{\kilo\ohm}$ e $C_4=C_3=\SI{100}{\nano\farad}$, cada uma com corte de \SI{1,06}{\kilo\hertz}. Com impedâncias iguais a segunda seção carrega a primeira, e a banda de \SI{-3}{\deci\bel} do conjunto cai para \SI{396}{\hertz}; a atenuação em \SI{20}{\kilo\hertz}, \SI{51,1}{\deci\bel}, fica praticamente igual à do projeto (Fig.~\ref{fig:bode}): com $D=50\,\%$, a fundamental do PWM de \SI{3,3}{\volt} sai com \SI{5,9}{\milli\volt} de pico. O custo é um atraso de grupo maior em \SI{60}{\hertz}, de \SI{447}{\micro\second}, e vértices mais arredondados no triângulo filtrado.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{figuras/bode_filtro_saida.pdf}
+\caption{Resposta em frequência do filtro RC-RC de saída com os valores montados.}
+\label{fig:bode}
+\end{figure}
+
+\subsection{Transferência estática e resolução}\label{sec:resol}
+
+Com os valores montados, $V_\mathrm{ADC}=0{,}2\,v_g$: \SI{0}{\volt} para \SI{0}{\volt} e \SI{2}{\volt} para \SI{10}{\volt} (Fig.~\ref{fig:dc}). O A/D, com $V_\mathrm{REF+}=\SI{3,3}{\volt}$, converte
+\begin{equation}
+  \mathit{Vin}=\left\lfloor \frac{V_\mathrm{ADC}}{\SI{3,3}{\volt}}\,4096 \right\rfloor,
+\end{equation}
+com LSB de \SI{0,806}{\milli\volt}. A faixa \SIrange{0}{2}{\volt} ocupa os códigos 0 a 2482 (2483 níveis, 11,3~bits efetivos), o que corresponde a \SI{4,0}{\milli\volt} do sinal medido por LSB (\SI{12,1}{\milli\volt} com o divisor de \SI{30}{\volt} do Buck). A folga de \SI{1,3}{\volt} até o fundo de escala será usada pelo \textit{offset} de \SI{0,5}{\volt} quando o subtrator for montado.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{figuras/transferencia_dc.pdf}
+\caption{Transferência estática do divisor: tensão na entrada do A/D (esq.) e código de 12~bits (dir.).}
+\label{fig:dc}
+\end{figure}
+
+\begin{table}[!t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\caption{Componentes: projeto (E96/E12) e montagem}
+\label{tab:comp}
+\begin{tabular}{@{}llrr@{}}
+\toprule
+Estágio & Comp. & Projeto & Montado \\
+\midrule
+Transdutor & $R_1$ & \SI{4,02}{\kilo\ohm} & \SI{10}{\kilo\ohm} \\
+ & $R_2$ & \SI{1}{\kilo\ohm} & \SI{1,5}{\kilo\ohm}+\SI{1}{\kilo\ohm} \\
+ & $V_\mathrm{ADC}$ máx. & \SI{1,992}{\volt} & \SI{2,000}{\volt} \\
+Filtro de saída & $R_4$ & \SI{1,58}{\kilo\ohm} & \SI{1,5}{\kilo\ohm} \\
+ & $C_4$ & \SI{100}{\nano\farad} & \SI{100}{\nano\farad} \\
+ & $R_3$ & \SI{15,8}{\kilo\ohm} & \SI{1,5}{\kilo\ohm} \\
+ & $C_3$ & \SI{10}{\nano\farad} & \SI{100}{\nano\farad} \\
+ & $f_{-3\,\mathrm{dB}}$ & \SI{604}{\hertz} & \SI{396}{\hertz} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% =====================================================================
+\section{Desenvolvimento do Código do Microcontrolador}\label{sec:codigo}
+
+\subsection{Plataforma}
+
+Foi usada a placa WeAct \textit{Black Pill} com o STM32F411CE (Cortex-M4F com FPU de precisão simples, \SI{100}{\mega\hertz}, \SI{512}{\kibi\byte} de Flash e \SI{128}{\kibi\byte} de RAM)~\cite{ds_f411}. O núcleo de ponto flutuante simplifica a futura lei de controle; o A/D SAR de 12~bits converte em até \SI{2,4}{\mega\sample\per\second}; e o TIM1, temporizador avançado, gera PWM em contagem simétrica e dispara o A/D sem intervenção da CPU~\cite{rm0383,an4013}. O código acessa os registradores diretamente com os cabeçalhos CMSIS, uma rotina por bloco de configuração, e é compilado com o PlatformIO. A Tabela~\ref{tab:pinos} lista os pinos usados; PA0 não foi usado como entrada analógica porque nele está o botão KEY da placa.
+
+\begin{table}[!t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\caption{Pinos do STM32F411 usados}
+\label{tab:pinos}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Pino & Função & Uso \\
+\midrule
+PA1 & ADC1\_IN1 & Saída do divisor (ponto 2) \\
+PA8 & TIM1\_CH1 & PWM \SIrange{0}{3,3}{\volt} (ponto 3) \\
+PB0 & GPIO & Alto durante a interrupção \\
+PC13 & GPIO & LED, pisca a \SI{1}{\hertz} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+O Quadro~\ref{lst:defs} reúne as constantes. O modo de operação é escolhido na compilação: \texttt{PWM\_ADC} (Atividade~2), \texttt{PWM\_SINE} ou \texttt{PWM\_TRAPEZOID} (Atividade~3), além de \texttt{PWM\_FIXED} (razão cíclica constante, para teste).
+
+\begin{lstlisting}[caption={Configurações e variáveis globais},label=lst:defs]
+#define PWM_MODE  PWM_ADC     /* 1, 2 ou 3       */
+#define F_PWM     20000u      /* Hz              */
+#define SYSCLK_HZ 100000000u  /* F411 a 100 MHz  */
+/* contagem UPDOWN: 1 período = 2*ARR clocks   */
+#define TIM1_ARR  (SYSCLK_HZ / (2u * F_PWM)) /* 2500 */
+#define N_REF     400u   /* 20 kHz/400 = 50 Hz   */
+#define VREF_MIN  620u   /* 0,5 V em 12 bits     */
+#define VREF_MAX  3102u  /* 2,5 V em 12 bits     */
+
+volatile uint16_t Vin;   /* última amostra do A/D */
+\end{lstlisting}
+
+\subsection{Relógio do sistema}
+
+O cristal de \SI{25}{\mega\hertz} alimenta a PLL ($25/25\times200/2$), que gera \SI{100}{\mega\hertz} para o núcleo e para o barramento APB2, onde estão o TIM1 e o ADC1 (Quadro~\ref{lst:clock}). A Flash passa a operar com 3 estados de espera e o regulador na escala~1.
+
+\begin{lstlisting}[caption={Configuração do relógio (HSE + PLL)},label=lst:clock]
+static void clock_init(void)
+{
+  RCC->CR |= RCC_CR_HSEON;            /* 25 MHz */
+  while (!(RCC->CR & RCC_CR_HSERDY)) {}
+  RCC->APB1ENR |= RCC_APB1ENR_PWREN;
+  PWR->CR = (PWR->CR & ~PWR_CR_VOS) | PWR_VOS;
+  FLASH->ACR = FLASH_ACR_ICEN | FLASH_ACR_DCEN
+             | FLASH_ACR_PRFTEN | FLASH_WS; /* 3 WS */
+  RCC->PLLCFGR = (25u << RCC_PLLCFGR_PLLM_Pos)
+               | (200u << RCC_PLLCFGR_PLLN_Pos)
+               | (0u << RCC_PLLCFGR_PLLP_Pos) /* /2 */
+               | (4u << RCC_PLLCFGR_PLLQ_Pos)
+               | RCC_PLLCFGR_PLLSRC_HSE;
+  RCC->CR |= RCC_CR_PLLON;
+  while (!(RCC->CR & RCC_CR_PLLRDY)) {}
+  RCC->CFGR = RCC_CFGR_HPRE_DIV1    /* AHB  100 MHz */
+            | RCC_CFGR_PPRE1_DIV2   /* APB1  50 MHz */
+            | RCC_CFGR_PPRE2_DIV1   /* APB2 100 MHz */
+            | RCC_CFGR_SW_PLL;
+  while ((RCC->CFGR & RCC_CFGR_SWS)
+         != RCC_CFGR_SWS_PLL) {}
+  SystemCoreClockUpdate();
+}
+\end{lstlisting}
+
+\subsection{Pinos de entrada e saída}
+
+O Quadro~\ref{lst:gpio} habilita os portos A, B e C e coloca PA1 em modo analógico e PA8 na função alternativa~1 (TIM1\_CH1), com a maior velocidade de borda.
+
+\begin{lstlisting}[caption={Configuração dos pinos},label=lst:gpio]
+static void gpio_init(void)
+{
+  RCC->AHB1ENR |= RCC_AHB1ENR_GPIOAEN
+               | RCC_AHB1ENR_GPIOBEN
+               | RCC_AHB1ENR_GPIOCEN;
+  gpio_mode(GPIOA, 1u, MODE_ANALOG); /* PA1: A/D  */
+  gpio_af(GPIOA, 8u, 1u);            /* PA8: PWM  */
+  gpio_mode(GPIOB, 0u, MODE_OUTPUT); /* PB0: ISR  */
+  GPIOC->BSRR = 1u << 13;            /* LED apag. */
+  gpio_mode(GPIOC, 13u, MODE_OUTPUT);
+}
+\end{lstlisting}
+
+\subsection{Módulo PWM (TIM1)}
+
+No modo UPDOWN (\textit{center-aligned}) o contador sobe de 0 a ARR e desce de volta a 0, de modo que um período dura $2\,\mathrm{ARR}$ ciclos de relógio:
+\begin{equation}
+  \mathrm{ARR}=\frac{f_\mathrm{clk}}{2\,f_\mathrm{PWM}}=\frac{\SI{100}{\mega\hertz}}{2\cdot\SI{20}{\kilo\hertz}}=2500,
+\end{equation}
+equivalente aos 5000 pulsos de relógio por período do exemplo do enunciado, com resolução de $\log_2 2500=11{,}3$~bits na razão cíclica. O canal~1, em PWM modo~1, fica em nível alto enquanto $\mathrm{CNT}<\mathrm{CCR1}$, o que dá um pulso centrado no vale do contador e
+\begin{equation}
+  D=\frac{\mathrm{CCR1}}{\mathrm{ARR}}.
+\end{equation}
+CCR1 tem \textit{preload}: o valor escrito pela interrupção só passa a valer no próximo evento de atualização, o que evita pulsos truncados. Com $\mathrm{RCR}=1$ ocorre um evento de atualização por período.
+
+O disparo do A/D sai do canal~4, usado só internamente: em PWM modo~2 com $\mathrm{CCR4}=1$, o sinal OC4REF fica baixo apenas quando $\mathrm{CNT}=0$ e sobe um ciclo de relógio (\SI{10}{\nano\second}) após o vale. Esse sinal é a saída de gatilho TRGO do TIM1 (Quadro~\ref{lst:pwm}). O evento de atualização não foi usado como gatilho porque, com RCR ímpar em contagem simétrica, ele pode cair no pico ou no vale conforme o instante em que RCR é escrito~\cite{rm0383}; o OC4REF fixa o instante de amostragem no meio do pulso ligado.
+
+\begin{lstlisting}[caption={Configuração do PWM e do gatilho do A/D},label=lst:pwm]
+static void tim1_pwm_init(void)
+{
+  RCC->APB2ENR |= RCC_APB2ENR_TIM1EN;
+  TIM1->PSC  = 0u;        /* 100 MHz           */
+  TIM1->ARR  = TIM1_ARR;  /* pico: 2500        */
+  TIM1->RCR  = 1u;        /* 1 UEV por período */
+  TIM1->CCR1 = 0u;
+  TIM1->CCR4 = 1u;        /* gatilho do A/D    */
+  /* CH1: PWM modo 1 (alto se CNT < CCR1)      */
+  TIM1->CCMR1 = (6u << TIM_CCMR1_OC1M_Pos)
+              | TIM_CCMR1_OC1PE;  /* preload   */
+  TIM1->CCER = TIM_CCER_CC1E;
+  TIM1->BDTR = TIM_BDTR_MOE;
+  /* CH4 interno: PWM modo 2, sobe em CNT = 1  */
+  TIM1->CCMR2 = 7u << TIM_CCMR2_OC4M_Pos;
+  TIM1->CR2 = 7u << TIM_CR2_MMS_Pos; /* TRGO   */
+  /* UPDOWN (center-aligned 1), ARR preload    */
+  TIM1->CR1 = TIM_CR1_CMS_0 | TIM_CR1_ARPE;
+  TIM1->EGR = TIM_EGR_UG;  /* carrega ARR, RCR */
+  TIM1->SR  = 0u;
+  TIM1->CR1 |= TIM_CR1_CEN;
+}
+\end{lstlisting}
+
+\subsection{Conversor A/D}
+
+No STM32F4 o TRGO do TIM1 só pode disparar o grupo injetado do ADC1, então a conversão única (\textit{single conversion}) usa esse grupo: com $\mathrm{JL}=0$ o canal~1 vai em JSQ4 e o resultado fica em JDR1 (Quadro~\ref{lst:adc}). O relógio do A/D é $\SI{100}{\mega\hertz}/4=\SI{25}{\mega\hertz}$ e a amostragem dura 84 ciclos, de modo que uma conversão leva $(84+12)/\SI{25}{\mega\hertz}=\SI{3,84}{\micro\second}$, menos de 8\,\% do período de amostragem. A amostragem longa dá tempo para o divisor recarregar o capacitor de amostragem do A/D. Ao fim da conversão, a interrupção JEOC é chamada.
+
+\begin{lstlisting}[caption={Configuração do A/D},label=lst:adc]
+static void adc1_init(void)
+{
+  RCC->APB2ENR |= RCC_APB2ENR_ADC1EN;
+  ADC->CCR = ADC_CCR_ADCPRE_0;    /* /4: 25 MHz */
+  ADC1->SMPR2 = 4u << ADC_SMPR2_SMP1_Pos; /* 84 */
+  ADC1->JSQR = 1u << ADC_JSQR_JSQ4_Pos; /* IN1  */
+  ADC1->CR1 = ADC_CR1_JEOCIE;  /* 12 bits, IRQ  */
+  ADC1->CR2 = (1u << ADC_CR2_JEXTEN_Pos)  /* ^  */
+            | (1u << ADC_CR2_JEXTSEL_Pos) /*TRGO*/
+            | ADC_CR2_ADON;
+  for (volatile uint32_t i = 0; i < 1000u; i++) {}
+  ADC1->SR = 0u;
+  NVIC_SetPriority(ADC_IRQn, 0u);
+  NVIC_EnableIRQ(ADC_IRQn);
+}
+\end{lstlisting}
+
+\subsection{Interrupção e razão cíclica}
+
+A interrupção do A/D roda uma vez por período e implementa o fluxo \textit{adcresult} $\rightarrow$ \texttt{Vin} $\rightarrow$ PWMa (Quadro~\ref{lst:isr}). O pino PB0 fica em nível alto durante a rotina, para medir no osciloscópio o tempo de execução e a posição da interrupção no período. A Fig.~\ref{fig:tempo} mostra essa sequência.
+
+\begin{lstlisting}[caption={Interrupção do A/D (fim de conversão)},label=lst:isr]
+void ADC_IRQHandler(void)
+{
+  static uint32_t ticks;
+  ADC1->SR = ~ADC_SR_JEOC;     /* limpa a flag   */
+  GPIOB->BSRR = 1u << 0;       /* PB0 = 1        */
+  Vin = (uint16_t)ADC1->JDR1;  /* adcresult->Vin */
+  TIM1->CCR1 = next_duty(Vin); /* Vin -> PWMa    */
+  if (++ticks >= F_PWM / 2u) { /* LED: 0,5 s     */
+    ticks = 0u;
+    GPIOC->ODR ^= 1u << 13;
+  }
+  GPIOB->BSRR = 1u << 16;      /* PB0 = 0        */
+}
+\end{lstlisting}
+
+\begin{figure}[!t]
+\centering
+\begin{tikzpicture}[x=0.62mm, y=1mm, font=\scriptsize, >={Stealth[length=3pt]}]
+  % contador e CCR1
+  \draw[->] (0,0) -- (112,0) node[below left]{$t$ (\si{\micro\second})};
+  \draw (0,0) -- (25,16) -- (50,0) -- (75,16) -- (100,0) -- (105,3.2);
+  \draw[dashed] (0,9.6) -- (105,9.6) node[right]{CCR1};
+  \draw[dotted] (0,16) -- (105,16) node[right]{ARR};
+  \node[left] at (0,8) {CNT};
+  % PWM
+  \draw (0,-9) -- (0,-4) -- (15,-4) -- (15,-9) -- (35,-9) -- (35,-4) -- (65,-4)
+        -- (65,-9) -- (85,-9) -- (85,-4) -- (105,-4);
+  \node[left] at (0,-6.5) {PA8};
+  % gatilho, conversão e interrupção
+  \foreach \t in {0,50,100} { \draw[->] (\t,-17) -- (\t,-12); }
+  \node[left] at (0,-14.5) {TRGO};
+  \foreach \t in {0,50} {
+    \draw[fill=black!15] (\t,-21) rectangle (\t+3.84,-18.5);
+    \draw (\t+3.84,-25) -- (\t+3.84,-22.5) -- (\t+6.5,-22.5) -- (\t+6.5,-25);
+  }
+  \draw (0,-25) -- (3.84,-25) (6.5,-25) -- (53.84,-25) (56.5,-25) -- (105,-25);
+  \node[left] at (0,-19.75) {A/D};
+  \node[left] at (0,-23.75) {PB0};
+  \node[right, align=left] at (8,-20.5) {conversão \SI{3,84}{\micro\second}\\interrupção: novo CCR1};
+  \draw[<->] (0,-28.5) -- node[below]{$T_s=\SI{50}{\micro\second}$} (50,-28.5);
+\end{tikzpicture}
+\caption{Temporização em um período: o TRGO (OC4REF) logo após o vale do contador dispara a conversão; a interrupção (PB0) calcula o novo CCR1, que vale a partir do próximo evento de atualização. A largura do pulso de PB0 é ilustrativa.}
+\label{fig:tempo}
+\end{figure}
+
+Na Atividade~2 a razão cíclica é a própria amostra escalada pelo ganho $K_\mathrm{PWM}=\mathrm{ARR}/4095$, de modo que $D=\mathit{Vin}/4095$ e o valor médio do PWM, $D\cdot\SI{3,3}{\volt}$, reproduz a tensão na entrada do A/D. Na Atividade~3 a mesma escala é aplicada à referência $V_\mathrm{ref}(k)$, e o contador de amostras $k$ volta a zero ao fim de cada ciclo (Quadro~\ref{lst:duty}). Os produtos cabem em 32~bits ($4095\cdot2500<2^{32}$) e a divisão inteira trunca, como no C.
+
+\begin{lstlisting}[caption={Cálculo da razão cíclica},label=lst:duty]
+static uint32_t next_duty(uint32_t vin)
+{
+#if PWM_MODE == PWM_ADC         /* Atividade 2 */
+  return vin * TIM1_ARR / 4095u; /* K_PWM      */
+#else                           /* Atividade 3 */
+  (void)vin;
+  static uint32_t k;            /* amostra     */
+  uint32_t vref = reference(k);
+  if (++k == N_REF) {           /* k == N      */
+    k = 0u;                     /* novo ciclo  */
+  }
+  return vref * TIM1_ARR / 4095u;
+#endif
+}
+\end{lstlisting}
+
+\subsection{Sinal de referência de tempo discreto}
+
+Com $N=400$ amostras por ciclo a referência tem $f_\mathrm{ref}=f_s/N=\SI{50}{\hertz}$ e varia entre os códigos 620 e 3102 (\SIrange{0,5}{2,5}{\volt}), o que mantém a razão cíclica entre \SI{15}{\percent} e \SI{76}{\percent}. A senoide é calculada uma única vez na inicialização e guardada em tabela, para que a interrupção não chame \texttt{sinf}. O trapézio é dividido em quatro etapas de $N/4$ amostras (rampa crescente, patamar alto, rampa decrescente e patamar baixo), cada uma construída com uma condicional (Quadro~\ref{lst:ref}).
+
+\begin{lstlisting}[caption={Referências senoidal e trapezoidal},label=lst:ref]
+#if PWM_MODE == PWM_SINE
+static uint16_t sine_table[N_REF];
+static void reference_init(void)
+{
+  const float mid = (VREF_MIN + VREF_MAX) / 2.0f;
+  const float amp = (VREF_MAX - VREF_MIN) / 2.0f;
+  for (uint32_t k = 0; k < N_REF; k++) {
+    sine_table[k] = (uint16_t)(mid + amp
+      * sinf(2.0f * 3.14159265f * k / N_REF)
+      + 0.5f);
+  }
+}
+static uint32_t reference(uint32_t k)
+{
+  return sine_table[k];
+}
+#elif PWM_MODE == PWM_TRAPEZOID
+static uint32_t reference(uint32_t k)
+{
+  const uint32_t q = N_REF / 4u;  /* N/4       */
+  if (k < q)                      /* rampa sobe */
+    return VREF_MIN + (VREF_MAX - VREF_MIN)
+                      * k / q;
+  if (k < 2u * q)                 /* patamar   */
+    return VREF_MAX;
+  if (k < 3u * q)                 /* rampa desce */
+    return VREF_MAX - (VREF_MAX - VREF_MIN)
+                      * (k - 2u * q) / q;
+  return VREF_MIN;                /* patamar   */
+}
+#endif
+\end{lstlisting}
+
+\subsection{Programa principal}
+
+Depois das configurações, o programa principal fica em um laço vazio (Quadro~\ref{lst:main}): todo o trabalho é feito na interrupção, disparada pelo hardware a cada \SI{50}{\micro\second}. O A/D é configurado antes do TIM1 para que o primeiro gatilho já o encontre pronto.
+
+\begin{lstlisting}[caption={Programa principal},label=lst:main]
+int main(void)
+{
+  clock_init();
+  gpio_init();
+  reference_init();
+  adc1_init();
+  tim1_pwm_init();
+  do {
+  } while (1);
+}
+\end{lstlisting}
+
+O firmware compila sem avisos nos quatro modos e ocupa entre \SI{0,8}{\kibi\byte} e \SI{7,1}{\kibi\byte} de Flash; o maior valor é do modo senoidal, que inclui a função \texttt{sinf}.
+
+% =====================================================================
+\section{Resultados}\label{sec:result}
+
+\subsection{Modelo de simulação}
+
+O sistema foi modelado em Simulink/Simscape (\texttt{Etapa1\_Condicionamento.slx}). O gerador, o divisor e o filtro de saída são componentes elétricos. O microcontrolador é um subsistema com um amostrador a $T_s$, um quantizador ideal de 12~bits, um bloco \textit{MATLAB Function} com a mesma aritmética inteira da interrupção, um atraso unitário que representa o \textit{preload} de CCR1 e um comparador com o contador UPDOWN. Os pontos 1 a 4 da Fig.~\ref{fig:esquema} correspondem às telas pedidas para o osciloscópio.
+
+\subsection{Atividades 1 e 2: aquisição e PWM a partir do A/D}
+
+A Fig.~\ref{fig:at2} mostra as quatro telas, com os valores montados. A entrada do A/D varia de \SI{0}{\volt} a \SI{2}{\volt}, igual ao cálculo estático, e os códigos lidos vão de 0 a 2482. A razão cíclica acompanha a amostra ($D=\mathit{Vin}/4095$, de 0 a \SI{61}{\percent}; o detalhe de dez períodos foi tomado próximo ao pico), e a saída filtrada reproduz o triângulo entre \SI{0,065}{\volt} e \SI{1,939}{\volt}, com atraso de cerca de \SI{0,5}{\milli\second}: \SI{447}{\micro\second} do filtro de saída em \SI{60}{\hertz} somados a cerca de um período de amostragem do A/D e do \textit{preload}. Os vértices ficam arredondados porque o filtro de saída atenua as harmônicas do triângulo.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{figuras/sim_atividade2.pdf}
+\caption{Atividade 2 (simulação): (1) sinal do gerador, (2) entrada do A/D, (3) PWM em PA8 e (4) saída filtrada comparada à entrada do A/D.}
+\label{fig:at2}
+\end{figure}
+
+\subsection{Atividade 3: PWM a partir de referências geradas no microcontrolador}
+
+A Fig.~\ref{fig:at3} compara a referência $V_\mathrm{ref}(k)$, convertida para volts, com a saída filtrada para a senoide e para o trapézio. Os dois sinais têm \SI{50}{\hertz} e excursão de \SIrange{0,5}{2,5}{\volt}; o atraso é o do filtro de saída somado a um período de amostragem. No patamar alto do trapézio ($D=76\,\%$), depois de acomodado o transitório da rampa, a ondulação residual em \SI{20}{\kilo\hertz} é de \SI{8,3}{\milli\volt} pico a pico, coerente com a previsão de \SI{11,8}{\milli\volt\pp} para $D=50\,\%$ escalada por $\sin(\pi D)/\sin(\pi/2)=0{,}68$, ou seja, \SI{8,1}{\milli\volt\pp}. A Tabela~\ref{tab:result} resume os números.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{figuras/sim_atividade3.pdf}
+\caption{Atividade 3 (simulação): referência gerada no microcontrolador ($N=400$, \SI{50}{\hertz}) e saída filtrada do PWM, para senoide e trapézio.}
+\label{fig:at3}
+\end{figure}
+
+\begin{table}[!t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\caption{Resultados calculados, simulados e medidos (valores montados)}
+\label{tab:result}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Grandeza & Calculado & Simulação & Medido \\
+\midrule
+Gerador (p.~1) & \SI{10}{\volt\pp} & \SI{10}{\volt\pp} & \SI{10,00}{\volt\pp} \\
+Entrada A/D (p.~2) & \SI{2,000}{\volt\pp} & \SI{2,000}{\volt\pp} & \SIrange{2,00}{2,04}{\volt\pp} \\
+Códigos do A/D & 0 a 2482 & 0 a 2482 & --- \\
+Saída filtrada (p.~4) & --- & \SI{1,874}{\volt\pp} & \SI{1,88}{\volt\pp} \\
+Frequência do PWM & \SI{20}{\kilo\hertz} & \SI{20}{\kilo\hertz} & \SI{20,01}{\kilo\hertz} \\
+Taxa da interrupção & \SI{20}{\kilo\hertz} & \SI{20}{\kilo\hertz} & \SI{20,0}{\kilo\hertz} \\
+Senoide (p.~4) & \SI{2}{\volt\pp}, \SI{50}{\hertz} & \SI{2}{\volt\pp} & \SI{2,04}{\volt\pp}, \SI{50,2}{\hertz} \\
+Trapézio (p.~4) & \SI{2}{\volt\pp}, \SI{50}{\hertz} & \SI{2}{\volt\pp} & \SI{2,00}{\volt\pp}, \SI{50,00}{\hertz} \\
+Ondulação (trapézio) & \SI{8,1}{\milli\volt\pp} & \SI{8,3}{\milli\volt\pp} & --- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure*}[!t]
+\centering
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{>{\centering\arraybackslash}p{0.485\textwidth}>{\centering\arraybackslash}p{0.485\textwidth}}
+\includegraphics[width=\linewidth]{figuras/osc_p1_p2.jpg} &
+\includegraphics[width=\linewidth]{figuras/osc_p2_p4.jpg} \\
+\footnotesize (a) Atividade 1: CH1, gerador (ponto 1); CH2, entrada do A/D (ponto 2) &
+\footnotesize (b) Atividade 2: CH1, entrada do A/D (ponto 2); CH2, saída filtrada (ponto 4) \\[4pt]
+\includegraphics[width=\linewidth]{figuras/osc_pwm.jpg} &
+\includegraphics[width=\linewidth]{figuras/osc_seno.jpg} \\
+\footnotesize (c) Atividade 2: CH2, PWM em PA8 (ponto 3) &
+\footnotesize (d) Atividade 3: CH2, saída filtrada com referência senoidal \\[4pt]
+\includegraphics[width=\linewidth]{figuras/osc_trap.jpg} & \\
+\footnotesize (e) Atividade 3: CH2, saída filtrada com referência trapezoidal & \\
+\end{tabular}
+\caption{Telas do osciloscópio com os circuitos montados. Escalas: (a) \SI{2}{\volt}/div, \SI{4}{\milli\second}/div; (b) \SI{1}{\volt}/div, \SI{10}{\milli\second}/div; (c) \SI{2}{\volt}/div, \SI{20}{\micro\second}/div; (d) \SI{1}{\volt}/div, \SI{10}{\milli\second}/div; (e) \SI{500}{\milli\volt}/div, \SI{4}{\milli\second}/div.}
+\label{fig:osc}
+\end{figure*}
+
+\subsection{Resultados experimentais}
+
+O firmware foi gravado pelo conector SWD (ST-Link) com \texttt{pio run -t upload}, escolhendo o modo com \texttt{-DPWM\_MODE}. Com a placa no modo~1, a leitura dos registradores pelo depurador confirmou a PLL como relógio do sistema, o TIM1 em contagem UPDOWN com $\mathrm{ARR}=2500$, o TRGO vindo do OC4REF e o CCR1 acompanhando a amostra ($\mathrm{CCR1}=\mathit{Vin}\cdot2500/4095$); o contador da interrupção avançou cerca de 4020 vezes em \SI{200}{\milli\second}, ou seja, \SI{20,0}{\kilo\hertz}. A Fig.~\ref{fig:osc} mostra as telas registradas com um osciloscópio digital Tektronix, e a Tabela~\ref{tab:result} compara as medições com o cálculo e a simulação.
+
+A Fig.~\ref{fig:osc}a mostra os pontos 1 e 2: o gerador entrega \SI{10,00}{\volt\pp} em \SI{59,98}{\hertz}, com valor médio de \SI{5,31}{\volt}, e a saída do divisor tem \SI{2,000}{\volt\pp}, exatamente a razão $k=0{,}2$ dos resistores montados. Na Fig.~\ref{fig:osc}b, a saída filtrada do PWM (ponto~4, \SI{1,88}{\volt\pp}) reproduz a entrada do A/D (ponto~2, \SI{2,04}{\volt\pp}) com o atraso e o arredondamento dos vértices previstos na simulação (\SI{1,874}{\volt\pp}, Fig.~\ref{fig:at2}). O PWM em PA8 (Fig.~\ref{fig:osc}c) tem \SI{20,01}{\kilo\hertz} e, no instante da captura, razão cíclica de \SI{57}{\percent}. As várias bordas de descida sobrepostas correspondem a períodos com razões cíclicas diferentes, já que a amostra do A/D muda entre as aquisições; as oscilações nas bordas elevam a leitura pico a pico para \SI{4,16}{\volt}.
+
+Na Atividade~3 (Fig.~\ref{fig:osc}d e~e), a saída filtrada reproduz as referências geradas no microcontrolador: a senoide tem \SI{2,04}{\volt\pp} e \SI{50,2}{\hertz}, e o trapézio, \SI{2,00}{\volt\pp} e \SI{50,00}{\hertz}, com os patamares em \SI{0,5}{\volt} e \SI{2,5}{\volt} e as rampas de \SI{5}{\milli\second}, como na simulação (Fig.~\ref{fig:at3}). A ondulação residual de alguns milivolts fica abaixo da resolução das escalas usadas e não pôde ser medida nessas telas.
+
+% =====================================================================
+\section{Conclusão}
+
+A cadeia de entrada e saída de sinais do controle digital do conversor Buck foi projetada, simulada e ensaiada em laboratório, com as medições concordando com a simulação. O divisor resistivo montado leva o sinal de \SIrange{0}{10}{\volt} à faixa \SIrange{0}{2}{\volt} do A/D e, para o sinal de teste, a ausência do filtro \textit{anti-aliasing} não causa \textit{aliasing} perceptível. O STM32F411 amostra a \SI{20}{\kilo\hertz} em sincronia com um PWM UPDOWN de mesma frequência, com o gatilho do A/D em um ponto fixo do período, e atualiza a razão cíclica em cada interrupção, tanto a partir do A/D quanto a partir de referências geradas internamente. Nas próximas etapas entram o subtrator, o ajuste de \textit{offset} e o filtro Sallen-Key antes do A/D, o divisor de \SIrange{0}{30}{\volt} para a saída do Buck e o \textit{driver} da chave no lugar do filtro de saída; a mesma estrutura de interrupção, calculando a lei de controle em vez de copiar a amostra, fechará a malha de tensão.
+
+% =====================================================================
+\balance
+\begin{thebibliography}{9}
+
+\bibitem{erickson}
+R.~W. Erickson and D.~Maksimović, \emph{Fundamentals of Power Electronics}, 3rd~ed.\ Cham, Switzerland: Springer, 2020.
+
+\bibitem{ogata}
+K.~Ogata, \emph{Discrete-Time Control Systems}, 2nd~ed.\ Englewood Cliffs, NJ, USA: Prentice Hall, 1995.
+
+\bibitem{sallen}
+R.~P. Sallen and E.~L. Key, ``A practical method of designing RC active filters,'' \emph{IRE Trans.\ Circuit Theory}, vol.~CT-2, no.~1, pp.~74--85, Mar.\ 1955.
+
+\bibitem{ds_f411}
+STMicroelectronics, ``STM32F411xC STM32F411xE,'' datasheet DS10314.
+
+\bibitem{rm0383}
+STMicroelectronics, ``STM32F411xC/E advanced Arm-based 32-bit MCUs,'' reference manual RM0383.
+
+\bibitem{an4013}
+STMicroelectronics, ``Introduction to timers for STM32 MCUs,'' application note AN4013.
+
+\bibitem{carati}
+E.~G. Carati, ``Projeto de Controle Automático: aquisição de sinais e geração de PWM,'' notas de aula, UTFPR, 2026.
+
+\end{thebibliography}
+
+\end{document}

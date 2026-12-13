@@ -1,0 +1,933 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[a4paper,margin=2cm]{geometry}
+\usepackage[brazil]{babel}
+\usepackage{amsmath,amssymb}
+\usepackage{icomma}
+\usepackage{graphicx}
+\usepackage{booktabs,tabularx,array}
+\usepackage[table]{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,fit,backgrounds,decorations.pathreplacing}
+\usepackage[most]{tcolorbox}
+\usepackage{listings}
+\usepackage{enumitem}
+\usepackage{caption}
+\usepackage{float}
+\usepackage{microtype}
+\usepackage{hyperref}
+
+\definecolor{azul}{RGB}{0,82,166}
+\definecolor{verm}{RGB}{204,38,26}
+\definecolor{verde}{RGB}{30,130,60}
+\definecolor{cinza}{RGB}{110,110,110}
+\hypersetup{colorlinks=true,linkcolor=azul,urlcolor=azul,pdftitle={Revisão P2 - Controle Automático de Processos}}
+
+\captionsetup{font=small,labelfont=bf}
+\setlist{itemsep=2pt,topsep=3pt}
+\renewcommand{\arraystretch}{1.25}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+
+% ---------- caixas ----------
+\newtcolorbox{dica}[1][Dica]{enhanced,colback=azul!4,colframe=azul,fonttitle=\bfseries\small,title={#1},boxrule=0.6pt,arc=2pt,left=5pt,right=5pt,top=3pt,bottom=3pt}
+\newtcolorbox{pegadinha}[1][Pegadinha]{enhanced,colback=verm!4,colframe=verm,fonttitle=\bfseries\small,title={#1},boxrule=0.6pt,arc=2pt,left=5pt,right=5pt,top=3pt,bottom=3pt}
+\newtcolorbox{resposta}[1][Resposta]{enhanced,colback=verde!5,colframe=verde,fonttitle=\bfseries\small,title={#1},boxrule=0.6pt,arc=2pt,left=5pt,right=5pt,top=3pt,bottom=3pt}
+\newtcolorbox{enunciado}[1]{enhanced,colback=black!3,colframe=black!55,fonttitle=\bfseries\small,title={#1},boxrule=0.5pt,arc=2pt,left=5pt,right=5pt,top=3pt,bottom=3pt}
+\newtcolorbox{ideia}{enhanced,colback=yellow!8,colframe=orange!70!black,fonttitle=\bfseries\small,title={Ideia da questão},boxrule=0.5pt,arc=2pt,left=5pt,right=5pt,top=3pt,bottom=3pt}
+
+% ---------- links para os conceitos ----------
+\newtcbox{\linkbox}{on line,colback=azul!8,colframe=azul!55,boxrule=0.4pt,arc=1.5pt,boxsep=0pt,left=3pt,right=3pt,top=1.5pt,bottom=1.5pt,fontupper=\footnotesize}
+% \conceito{rotulo}{texto}: etiqueta azul clicável que leva à explicação do conceito
+\newcommand{\conceito}[2]{\hyperref[#1]{\linkbox{$\blacktriangleright$\,#2 \textcolor{azul!70}{(p.\,\pageref*{#1})}}}}
+% \usadoem{...}: linha de volta para as questões
+\newcommand{\usadoem}[1]{\par\smallskip{\footnotesize\textcolor{cinza}{$\hookleftarrow$ Usado em:} #1}\par}
+\newcommand{\volta}[2]{\hyperref[#1]{\textbf{#2}}}
+\newcommand{\passo}[1]{\par\smallskip\textbf{\textcolor{azul}{#1}}\quad}
+
+% ---------- código ----------
+\lstset{language=Matlab,basicstyle=\ttfamily\footnotesize,keywordstyle=\color{azul}\bfseries,
+  commentstyle=\color{verde}\itshape,stringstyle=\color{verm},showstringspaces=false,
+  frame=single,rulecolor=\color{black!30},backgroundcolor=\color{black!2},
+  breaklines=true,columns=fullflexible,keepspaces=true,xleftmargin=4pt,xrightmargin=4pt,
+  literate={á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1 {ã}{{\~a}}1 {õ}{{\~o}}1 {ç}{{\c{c}}}1 {â}{{\^a}}1 {ê}{{\^e}}1 {ô}{{\^o}}1}
+
+% ---------- TikZ ----------
+\tikzset{
+  >=Latex,
+  bloco/.style={draw,thick,fill=azul!6,minimum height=0.95cm,minimum width=1.5cm,align=center,font=\small},
+  soma/.style={draw,thick,circle,inner sep=0pt,minimum size=0.55cm},
+  sinal/.style={font=\footnotesize},
+  amostrador/.pic={
+    \draw[thick] (-0.35,0) -- (-0.12,0);
+    \draw[thick] (-0.12,0) -- (0.17,0.21);
+    \draw[thick] (0.12,0) -- (0.35,0);
+    \fill (-0.12,0) circle (1.1pt); \fill (0.12,0) circle (1.1pt);
+    \node[font=\scriptsize] at (0,0.42) {$T$};
+  }
+}
+\newcommand{\fig}[1]{\includegraphics[width=\linewidth]{figuras/#1}}
+
+\title{\vspace{-1.2cm}\textbf{Revisão P2 --- Controle Automático de Processos}\\[2pt]
+\large Prova antiga resolvida passo a passo + conceitos}
+\author{Baseado nos slides CA07--CA11 e na P2 do semestre passado}
+\date{}
+
+\begin{document}
+\maketitle
+\vspace{-0.9cm}
+
+\begin{dica}[Como usar este material]
+\textbf{Parte I} traz as 4 questões da prova antiga, \textbf{uma atrás da outra}, resolvidas passo a passo.
+Ao longo do texto aparecem etiquetas como \conceito{sec:jury}{Método de Jury}: \textbf{clique} para ir à explicação do conceito na \textbf{Parte II}.
+No fim de cada conceito há um link ``$\hookleftarrow$ Usado em'' para voltar à questão.
+A \textbf{Parte III} tem exercícios extras com resposta e o checklist de pegadinhas.
+Todas as contas foram conferidas no MATLAB.
+\end{dica}
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{l X l}
+\toprule
+Questão (pontos) & O que cobra & Tópicos da lista\\
+\midrule
+\hyperref[q1]{Q1} (3,0) & Faixa de um parâmetro ($L$) para estabilidade & 5 --- Jury\\
+\hyperref[q2]{Q2} (2,0) & Função de transferência de malha fechada com amostradores & 3 --- fechar a malha\\
+\hyperref[q3]{Q3} (3,0) & Discretização Forward, polos e equação de diferenças & discretização\\
+\hyperref[q4]{Q4} (2,0) & Programa MATLAB: referência, discretização, PID, PWM+ADC & 1, 2 e 4\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{pegadinha}[O que o professor fornece na prova]
+Só a definição dos sinais básicos no cabeçalho ($\delta(k)$, $u(k)$, $r(k)$), um plano $z$ com grade para marcar polos (Q3) e linhas numeradas para escrever o código (Q4, cerca de 35 linhas).
+\textbf{Não} aparecem nas fotos: condições de Jury, tabela $\mathcal{Z}$, ganhos do PID discreto, fórmula do PWM e do ADC. Isso precisa estar na cabeça (ou na folha de consulta).
+\end{pegadinha}
+
+\tableofcontents
+
+% #####################################################################
+\clearpage
+\part{Prova antiga resolvida}
+
+% =====================================================================
+\section{Q1 --- Faixa de indutância para estabilidade (Jury)}\label{q1}
+
+\begin{enunciado}{Q1 (3,0 pontos)}
+Um sistema de acionamento de um drone com controle digital possui a função de transferência de tempo discreto abaixo, em que $L$ é a indutância e $R$ a resistência do motor. Sabendo que a resistência especificada é $2\,\Omega$ e que $a_1=0,1/\Omega$, $a_2=250$/H e $b_1=0,2$/H, determine a faixa de indutância para que o sistema opere de maneira estável.
+\[
+G(z)=\frac{L\,b_1\,z+0,5}{a_1R\,z^2+a_2L\,z+z^3+0,3}
+\]
+\end{enunciado}
+
+\begin{ideia}
+Estabilidade depende \textbf{só dos polos}, ou seja, das raízes do denominador. O numerador (zeros) não importa.
+Como o denominador é de 3ª ordem e tem uma incógnita ($L$), não dá para calcular as raízes direto: aplica-se o \textbf{critério de Jury} com $L$ como variável. Cada condição vira uma desigualdade em $L$, e a resposta é a interseção.\\[2pt]
+\conceito{sec:polos}{Estabilidade em $z$} \conceito{sec:jury}{Método de Jury}
+\end{ideia}
+
+\passo{Passo 1 --- Montar a equação característica.}
+Substitua os valores no denominador: $a_1R=0,1\cdot2=0,2$ e $a_2L=250L$.
+\textbf{Atenção:} o $z^3$ está escrito no meio. Reordene em potências \textbf{decrescentes}:
+\[
+P(z)=z^3+0,2\,z^2+250L\,z+0,3
+\qquad\Rightarrow\qquad
+a_0=1,\quad a_1=0,2,\quad a_2=250L,\quad a_3=0,3,\quad n=3
+\]
+Confira que $a_0>0$ (exigência do método). \conceito{sec:jury-alg}{Forma de $P(z)$ e condições}
+
+\passo{Passo 2 --- C1: $|a_n|<a_0$.}
+$|0,3|<1$ \checkmark. Não depende de $L$: está sempre satisfeita.
+
+\passo{Passo 3 --- C2: $P(1)>0$.}
+$P(1)$ é simplesmente a \textbf{soma dos coeficientes}:
+\[
+P(1)=1+0,2+250L+0,3=1,5+250L>0\quad\Rightarrow\quad L>-0,006
+\]
+
+\passo{Passo 4 --- C3: sinal de $P(-1)$.}
+Como $n=3$ é \textbf{ímpar}, a condição é $P(-1)<0$ (se $n$ fosse par, seria $P(-1)>0$). Em $P(-1)$, as potências ímpares trocam de sinal:
+\[
+P(-1)=-1+0,2-250L+0,3=-0,5-250L<0\quad\Rightarrow\quad L>-0,002
+\]
+
+\passo{Passo 5 --- C4: tabela de Jury.}
+Monte as duas primeiras linhas: a primeira com os coeficientes de trás para frente, a segunda na ordem normal.
+\begin{center}
+\begin{tabular}{c|cccc}
+linha 1 & $a_3=0,3$ & $a_2=250L$ & $a_1=0,2$ & $a_0=1$\\
+linha 2 & $a_0=1$ & $a_1=0,2$ & $a_2=250L$ & $a_3=0,3$\\
+\hline
+linha 3 & $b_2$ & $b_1$ & $b_0$ &
+\end{tabular}
+\end{center}
+Cada $b_k$ é um determinante 2$\times$2 que sempre usa a \textbf{primeira coluna}:
+\[
+b_0=\begin{vmatrix}a_3&a_2\\a_0&a_1\end{vmatrix}=a_3a_1-a_0a_2=0,06-250L,\qquad
+b_2=\begin{vmatrix}a_3&a_0\\a_0&a_3\end{vmatrix}=a_3^2-a_0^2=0,09-1=-0,91
+\]
+Para $n=3$ a tabela já para aqui, e a condição C4 é $|b_2|>|b_0|$:
+\[
+|0,06-250L|<0,91\ \Longleftrightarrow\ -0,91<0,06-250L<0,91
+\ \Longleftrightarrow\ \underbrace{L<0,00388}_{\text{lado esquerdo}}\ \text{ e }\ \underbrace{L>-0,0034}_{\text{lado direito}}
+\]
+\conceito{sec:jury-atalhos}{Fórmulas prontas para $n=3$}
+
+\passo{Passo 6 --- Interseção.}
+Junte todas as condições numa reta:
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[x=0.82cm,y=0.55cm,every node/.style={font=\small}]
+  \draw[->] (-7.5,-5.2) -- (5.6,-5.2) node[right]{$L$ (mH)};
+  \foreach \v/\t in {-6/{-6},-3.4/{-3,4},-2/{-2},0/{0},3.88/{3,88}}{
+    \draw (\v,-5.05) -- (\v,-5.35) node[below]{$\t$};
+    \draw[densely dotted,cinza] (\v,0.4) -- (\v,-5.05);}
+  \node[left] at (-7.6,0) {C2: $L>-6$};
+  \draw[line width=3.5pt,azul!60,-{Latex[length=3mm]}] (-6,0) -- (5.6,0); \draw[thick,fill=white] (-6,0) circle (3pt);
+  \node[left] at (-7.6,-1) {C3: $L>-2$};
+  \draw[line width=3.5pt,azul!60,-{Latex[length=3mm]}] (-2,-1) -- (5.6,-1); \draw[thick,fill=white] (-2,-1) circle (3pt);
+  \node[left] at (-7.6,-2) {C4: $-3,4<L<3,88$};
+  \draw[line width=3.5pt,azul!60] (-3.4,-2) -- (3.88,-2); \draw[thick,fill=white] (-3.4,-2) circle (3pt); \draw[thick,fill=white] (3.88,-2) circle (3pt);
+  \node[left] at (-7.6,-3) {\textbf{Interseção}};
+  \draw[line width=3.5pt,verde!70] (-2,-3) -- (3.88,-3); \draw[thick,fill=white] (-2,-3) circle (3pt); \draw[thick,fill=white] (3.88,-3) circle (3pt);
+  \node[left] at (-7.6,-4) {\textbf{com $L>0$ (físico)}};
+  \draw[line width=3.5pt,verde] (0,-4) -- (3.88,-4); \draw[thick,fill=white] (0,-4) circle (3pt); \draw[thick,fill=white] (3.88,-4) circle (3pt);
+\end{tikzpicture}
+\caption{Cada condição de Jury vira um intervalo em $L$; a resposta é a interseção.}
+\end{figure}
+
+\begin{resposta}
+\[
+-0,002<L<0,00388\ \text{H}\qquad\xrightarrow{\ L\text{ é indutância, então }L>0\ }\qquad \boxed{0<L<3,88\ \text{mH}}
+\]
+\end{resposta}
+
+\passo{Conferência.} No MATLAB, com $L=3,87$\,mH o maior polo tem $|z|=0,9989$ e com $L=3,89$\,mH tem $|z|=1,0011$: a fronteira está mesmo em 3,88\,mH. O $L=2$\,mH usado na Q4 está dentro da faixa.
+\begin{figure}[H]
+\centering\fig{f4_q1_jury.pdf}
+\caption{Esquerda: maior módulo dos polos em função de $L$ (estável abaixo da linha tracejada). Direita: polos para alguns valores de $L$; em 3,88\,mH um par encosta no círculo.}
+\end{figure}
+
+\begin{pegadinha}[Erros comuns na Q1]
+\begin{itemize}[leftmargin=*]
+  \item Esquecer de reordenar o polinômio e tomar $a_0=0,2$ (o coeficiente que aparece primeiro).
+  \item Usar $P(-1)>0$: isso vale só para $n$ par. Aqui $n=3$.
+  \item Resolver o módulo de C4 só de um lado.
+  \item Colocar o numerador na análise: zeros não afetam a estabilidade.
+\end{itemize}
+\end{pegadinha}
+
+% =====================================================================
+\section{Q2 --- Função de transferência em malha fechada com amostradores}\label{q2}
+
+\begin{enunciado}{Q2 (2,0 pontos)}
+Determine a função de transferência de tempo discreto do sistema de controle abaixo na forma da razão de dois polinômios, considerando o tempo de amostragem $T_s=0,1$\,s.
+\[
+C(z)=K,\qquad G(s)=\frac{3}{s+1},\qquad H(s)=\frac{s+1}{s^2+5s+6}
+\]
+\end{enunciado}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+  \node (x) at (0,0) {$x(t)$};
+  \pic at (1.2,0) {amostrador};
+  \node[soma] (s) at (2.4,0) {};
+  \node[bloco,fill=azul!6] (C) at (4.4,0) {$C(z)=K$};
+  \node[bloco,fill=verde!7] (G) at (7.2,0) {$G(s)$};
+  \coordinate (yb) at (8.7,0);
+  \node (y) at (9.7,0) {$y(t)$};
+  \node[bloco,fill=verde!7] (H) at (6.2,-1.7) {$H(s)$};
+  \pic[xscale=-1] at (3.9,-1.7) {amostrador};
+  \draw (x) -- (0.85,0); \draw[->] (1.55,0) -- (s);
+  \draw[->] (s) -- node[above,sinal]{$e(k)$} (C);
+  \draw[->] (C) -- node[above,sinal]{$u(k)$} (G);
+  \draw[->] (G) -- (y); \fill (yb) circle (1.5pt);
+  \draw[->] (yb) |- (H);
+  \draw (H) -- node[above,sinal]{$b(t)$} (4.25,-1.7); \draw[->] (3.55,-1.7) -| node[pos=0.3,above,sinal]{$b(k)$} (s);
+  \node[sinal] at (2.1,0.3) {$+$}; \node[sinal] at (2.1,-0.4) {$-$};
+  \draw[decorate,decoration={brace,amplitude=4pt,mirror},thick,cinza] (5.6,-2.3) -- (8.7,-2.3)
+    node[midway,below=5pt,font=\scriptsize,text=cinza] {$G$ e $H$ sem amostrador entre eles $\Rightarrow GH(z)$};
+\end{tikzpicture}
+\caption{Diagrama da Q2 (redesenhado). Há um amostrador na entrada e outro na saída de $H(s)$, então o erro é um sinal amostrado.}
+\end{figure}
+
+\begin{ideia}
+O resultado depende de \textbf{onde estão os amostradores}. Cada trecho contínuo entre dois amostradores vira \textbf{uma única} transformada $\mathcal{Z}$. A forma rápida é usar $\text{FTMF}=\text{FTD}/(1+\text{FTMA})$ olhando os trechos; a forma segura é escrever o erro e aplicar a transformada estrela. Fazemos a segura e conferimos com a rápida.\\[2pt]
+\conceito{sec:malha}{Malha fechada com amostradores} \conceito{sec:regras}{Regras de cascata}
+\end{ideia}
+
+\passo{Passo 1 --- Nomear os sinais.}
+Os dois sinais que chegam ao somador são amostrados, então o erro já é discreto: $e(k)=x(k)-b(k)$. Em transformada estrela: $E^*(s)=X^*(s)-B^*(s)$.
+
+\passo{Passo 2 --- Escrever cada sinal em função de $E^*$.}
+\[
+U^*(s)=K\,E^*(s),\qquad
+Y(s)=G(s)\,U^*(s)=K\,G(s)\,E^*(s),\qquad
+B(s)=H(s)\,Y(s)=K\,G(s)H(s)\,E^*(s)
+\]
+
+\passo{Passo 3 --- Amostrar (transformada estrela).}
+O que já está com $^*$ ``sai'' da estrela; o que é contínuo e está junto fica \textbf{junto}:
+\[
+\begin{aligned}
+Y^*(s)&=K\,G^*(s)\,E^*(s) &&\Rightarrow\quad Y(z)=K\,G(z)\,E(z)\\
+B^*(s)&=K\,[GH]^*(s)\,E^*(s) &&\Rightarrow\quad B(z)=K\,GH(z)\,E(z)
+\end{aligned}
+\]
+\conceito{sec:regras}{Por que $GH(z)\neq G(z)H(z)$}
+
+\passo{Passo 4 --- Fechar a malha.}
+$E(z)=X(z)-K\,GH(z)\,E(z)\Rightarrow E(z)=\dfrac{X(z)}{1+K\,GH(z)}$. Substituindo em $Y(z)$:
+\[
+\boxed{\frac{Y(z)}{X(z)}=\frac{K\,G(z)}{1+K\,GH(z)}}
+\]
+Conferência pelo atalho: o caminho direto é $C\cdot G$ (um trecho contínuo: $G$), e a malha aberta é $C\cdot GH$ (um trecho contínuo: $G$ seguido de $H$).
+
+\passo{Passo 5 --- Calcular $G(z)$.}
+O diagrama não tem ZOH, então usa-se a transformada $\mathcal{Z}$ direta (tabela, linha $\frac1{s+a}$):
+\[
+G(z)=\mathcal{Z}\Big\{\frac{3}{s+1}\Big\}=\frac{3z}{z-e^{-1\cdot0,1}}=\frac{3z}{z-0,9048}
+\]
+\conceito{sec:tabelaz}{Tabela $\mathcal{Z}$} \conceito{sec:zoh-ou-z}{Com ou sem ZOH?}
+
+\passo{Passo 6 --- Calcular $GH(z)$: multiplicar em $s$ primeiro.}
+\[
+G(s)H(s)=\frac{3}{s+1}\cdot\frac{s+1}{(s+2)(s+3)}=\frac{3}{(s+2)(s+3)}\qquad\leftarrow\ \textbf{o }(s+1)\textbf{ cancela!}
+\]
+Frações parciais: $\dfrac{3}{(s+2)(s+3)}=\dfrac{3}{s+2}-\dfrac{3}{s+3}$ (confira: $3(s+3)-3(s+2)=3$). Transformando termo a termo:
+\[
+GH(z)=\frac{3z}{z-e^{-0,2}}-\frac{3z}{z-e^{-0,3}}
+=\frac{3z\,(e^{-0,2}-e^{-0,3})}{(z-e^{-0,2})(z-e^{-0,3})}
+=\frac{0,2337\,z}{z^2-1,5595z+0,6065}
+\]
+
+\passo{Passo 7 --- Montar a razão de polinômios.}
+Substituindo e multiplicando numerador e denominador por $(z-0,9048)(z^2-1,5595z+0,6065)$:
+\[
+\frac{Y(z)}{X(z)}=\frac{\dfrac{3Kz}{z-0,9048}}{1+\dfrac{0,2337Kz}{z^2-1,5595z+0,6065}}
+=\frac{3Kz\,(z^2-1,5595z+0,6065)}{(z-0,9048)\,\big(z^2-1,5595z+0,6065+0,2337Kz\big)}
+\]
+
+\begin{resposta}
+\[
+\frac{Y(z)}{X(z)}=\frac{3Kz\,(z^2-1,5595z+0,6065)}{(z-0,9048)\,\big(z^2+(0,2337K-1,5595)\,z+0,6065\big)}
+\]
+\end{resposta}
+
+\passo{Bônus --- faixa de $K$ (tópico 5 aplicado aqui).}
+O polo $z=0,9048$ é sempre estável; sobra o fator de 2ª ordem $z^2+(0,2337K-1,5595)z+0,6065$, para o qual basta o atalho de 2ª ordem:
+$|a_2|=0,6065<1$ \checkmark;\ \ $P(1)=0,0470+0,2337K>0\Rightarrow K>-0,201$;\ \ $P(-1)=3,1661-0,2337K>0\Rightarrow K<13,55$.
+\conceito{sec:jury-atalhos}{Atalho de 2ª ordem}
+\begin{figure}[H]
+\centering\fig{f5_q2_ganho.pdf}
+\caption{Maior módulo dos polos da Q2 em função de $K$: estável para $-0,201<K<13,55$.}
+\end{figure}
+
+\begin{pegadinha}[Erros comuns na Q2]
+\begin{itemize}[leftmargin=*]
+  \item Calcular $G(z)\cdot H(z)$ separadamente: não há amostrador entre $G$ e $H$, então é $\mathcal{Z}\{G(s)H(s)\}$.
+  \item Não ver o cancelamento de $(s+1)$ e se perder nas frações parciais.
+  \item Usar \texttt{c2d(...,'zoh')} para conferir: o diagrama não tem ZOH.
+\end{itemize}
+\end{pegadinha}
+
+% =====================================================================
+\section{Q3 --- Discretização Forward, polos e equação de diferenças}\label{q3}
+
+\begin{enunciado}{Q3 (3,0 pontos)}
+Considere um sistema dado por $\dfrac{Y(s)}{U(s)}=\dfrac{s+2}{s(s^2+s+2)}$.
+\begin{enumerate}[label=(\alph*)]
+  \item Determine a função de transferência de tempo discreto e a posição dos polos deste sistema, discretizando-o pelo método Forward. Considere o intervalo de amostragem de 0,5\,s (2 pontos).
+  \item Obtenha a equação de diferenças de tempo discreto para a amostra $y(k+1)$ deste caso (1 ponto).
+\end{enumerate}
+\end{enunciado}
+
+\begin{ideia}
+Forward (Euler) é só uma \textbf{substituição algébrica}: troca-se $s$ por $\frac{z-1}{T}$. Depois é álgebra para chegar em $G(z)$, achar as raízes do denominador e, para a equação de diferenças, voltar para o domínio do tempo com $z^{n}\leftrightarrow$ avanço de $n$ amostras.\\[2pt]
+\conceito{sec:forward}{Métodos de discretização} \conceito{sec:ed}{De $G(z)$ para equação de diferenças}
+\end{ideia}
+
+\subsection*{(a) Função de transferência e polos}
+
+\passo{Passo 1 --- Substituição.} Com $T=0,5$: $s=\dfrac{z-1}{0,5}=2(z-1)$.
+
+\passo{Passo 2 --- Numerador.} $s+2=2(z-1)+2=2z$.
+
+\passo{Passo 3 --- Denominador, por partes.}
+\[
+s^2=4(z-1)^2=4z^2-8z+4,\qquad
+s^2+s+2=4z^2-8z+4+2z-2+2=4z^2-6z+4
+\]
+\[
+s\,(s^2+s+2)=2(z-1)(4z^2-6z+4)=8z^3-20z^2+20z-8
+\]
+
+\passo{Passo 4 --- Normalizar} (dividir tudo por 8 para deixar o $z^3$ com coeficiente 1):
+\[
+G(z)=\frac{2z}{8z^3-20z^2+20z-8}=\frac{0,25\,z}{z^3-2,5z^2+2,5z-1}
+\]
+
+\passo{Passo 5 --- Achar os polos.}
+A soma dos coeficientes do denominador é $1-2,5+2,5-1=0$, então \textbf{$z=1$ é raiz}. Briot-Ruffini por $(z-1)$:
+\begin{center}
+\begin{tabular}{c|cccc}
+ & 1 & $-2,5$ & $2,5$ & $-1$\\
+1 & & 1 & $-1,5$ & 1\\
+\hline
+ & 1 & $-1,5$ & 1 & \textbf{0}
+\end{tabular}
+\qquad$\Rightarrow\qquad z^3-2,5z^2+2,5z-1=(z-1)(z^2-1,5z+1)$
+\end{center}
+Bhaskara no fator de 2ª ordem: $z=\dfrac{1,5\pm\sqrt{2,25-4}}{2}=0,75\pm j\,\dfrac{\sqrt{1,75}}{2}=0,75\pm j0,661$, com $|z|=\sqrt{0,5625+0,4375}=1$.
+
+\begin{dica}[Atalho que confere tudo]
+No Forward, cada polo vira $z=1+T\,s$. Polos de $G(s)$: $s=0$ e $s=-0,5\pm j1,323$. Logo $z=1$ e $z=1+0,5(-0,5\pm j1,323)=0,75\pm j0,661$. \checkmark
+\end{dica}
+
+\begin{minipage}[c]{0.58\linewidth}
+\begin{resposta}[(a)]
+\[G(z)=\frac{0,25\,z}{(z-1)(z^2-1,5z+1)}\]
+Polos: $z=1$ e $z=0,75\pm j0,661$.\\
+Todos com $|z|=1$: \textbf{sobre o círculo unitário}, ou seja, o sistema discretizado é \textbf{criticamente estável} (oscila sem crescer nem decair).
+\end{resposta}
+\conceito{sec:polos}{Estabilidade em $z$}\\[3pt]
+\conceito{sec:forward}{Por que o Forward piora a estabilidade}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.39\linewidth}
+\centering\includegraphics[width=\linewidth]{figuras/f6_q3_polos.pdf}
+\end{minipage}
+
+\subsection*{(b) Equação de diferenças para $y(k+1)$}
+
+\passo{Passo 1 --- Cruzar.} $Y(z)\,(z^3-2,5z^2+2,5z-1)=0,25\,z\,U(z)$.
+
+\passo{Passo 2 --- Voltar ao tempo.} Cada $z^n$ multiplicando é um \textbf{avanço} de $n$ amostras ($z^nY(z)\leftrightarrow y(k+n)$):
+\[
+y(k+3)-2,5\,y(k+2)+2,5\,y(k+1)-y(k)=0,25\,u(k+1)
+\]
+
+\passo{Passo 3 --- Ajustar o índice.} A questão pede $y(k+1)$: subtraia 2 de todos os índices e isole o termo de maior índice:
+
+\begin{resposta}[(b)]
+\[
+\boxed{y(k+1)=2,5\,y(k)-2,5\,y(k-1)+y(k-2)+0,25\,u(k-1)}
+\]
+Repare que $y(k+1)$ depende \textbf{só de amostras passadas}: a saída fica explícita, pronta para programar.
+\end{resposta}
+\conceito{sec:ed}{Equação de diferenças}
+
+\begin{pegadinha}[Erros comuns na Q3]
+\begin{itemize}[leftmargin=*]
+  \item Usar $s=\frac{z-1}{Tz}$ (isso é Backward) ou $\frac{2}{T}\frac{z-1}{z+1}$ (Tustin).
+  \item Esquecer de normalizar e deixar o $z^3$ com coeficiente 8.
+  \item Concluir ``estável'' ou ``instável'': com $|z|=1$ é \textbf{criticamente estável}.
+  \item Errar o deslocamento de índice: todos os termos andam juntos.
+\end{itemize}
+\end{pegadinha}
+
+% =====================================================================
+\section{Q4 --- Programa MATLAB: referência, PID, PWM e ADC}\label{q4}
+
+\begin{enunciado}{Q4 (2,0 pontos)}
+Considere o diagrama de blocos da Q2, com a planta indicada e um controlador PID com ganhos projetados em tempo contínuo $K_p=0,5$, $K_i=320$, $K_d=0,002$. Desenvolva um programa em MATLAB para discretizar e simular o sistema de controle por 0,3\,s. Para as discretizações, use as funções \texttt{c2d} e \texttt{tfdata}.
+A amostragem do sinal do sensor, com frequência de 10\,kHz, é feita por um conversor A/D de 10 bits e entrada de 0--3\,V. A lei de controle é aplicada por PWM com resolução de 100\,ns e fonte de 30\,V. O sinal de referência deve ser gerado digitalmente e é periódico, conforme a forma de onda abaixo. Gere os gráficos do erro e da amostra digital do sinal de saída.\\
+\emph{Itens avaliados: Referência (0,5) · Discretização (0,5) · Controle (0,5) · PWM+ADC (0,5).}
+\end{enunciado}
+
+\begin{figure}[H]
+\centering\fig{f1_referencia_q4.pdf}
+\caption{Referência da Q4, refeita no MATLAB a partir do gráfico da prova.}
+\end{figure}
+
+\begin{ideia}
+É a simulação ``padrão'' do professor (CA08 slides 8, 9 e 15 + CA10 slide 8): um laço externo em $k$ (controle, a cada $T_s$) e um laço interno em $k_c$ com $P$ iterações (planta ``contínua'' + PWM).
+Antes de escrever código, tire os números do enunciado:
+\begin{center}\small
+\begin{tabular}{lll}
+\toprule
+Dado & Conta & Valor\\
+\midrule
+$T_s$ & $1/10\,\text{kHz}$ & $100\,\mu$s\\
+$P$ (subdivisões do PWM) & $T_s/100\,\text{ns}$ & 1000\\
+$T_{sc}$ (passo da planta) & $T_s/P$ & 100\,ns\\
+$N$ (amostras) & $0,3/T_s$ & 3000\\
+Níveis do ADC & $2^{10}$ & 1024\\
+Ganho do condicionamento & $E_{AD}/E=3/30$ & 0,1\\
+\bottomrule
+\end{tabular}
+\end{center}
+\conceito{sec:superdisc}{Superdiscretização}
+\end{ideia}
+
+\subsection*{Bloco 1 --- Referência (0,5)}
+Leia o gráfico: 8 até 10\,ms; 20 de 10 a 25\,ms; rampa de 20 para 8 entre 25 e 30\,ms (inclinação $12/5=2,4$ por ms); repete com \textbf{período de 30\,ms}. Em um período:
+\[
+ref(t)=8+12\,u(t-10)-2,4\,r(t-25)+2,4\,r(t-30)\qquad(t\text{ em ms})
+\]
+No código, o jeito mais simples é usar o tempo dentro do período (\texttt{mod}):
+\begin{lstlisting}
+tm = mod(t(k), 30e-3);                 % tempo dentro do periodo
+if tm < 10e-3,     ref(k) = 8;
+elseif tm < 25e-3, ref(k) = 20;
+else,              ref(k) = 20 - 12*(tm-25e-3)/5e-3;   % rampa 20 -> 8
+end
+\end{lstlisting}
+\conceito{sec:ref}{Função de referência}
+
+\subsection*{Bloco 2 --- Discretização (0,5)}
+Planta e sensor são contínuos. Eles são discretizados com o passo \textbf{fino} $T_{sc}=T_s/P$, não com $T_s$, porque rodam dentro do laço do PWM. \texttt{tfdata} devolve os coeficientes para a equação de diferenças:
+\begin{lstlisting}
+Gd = c2d(G, Tsc);  [ng, dg] = tfdata(Gd, 'v');   % planta
+Hd = c2d(H, Tsc);  [nh, dh] = tfdata(Hd, 'v');   % sensor
+\end{lstlisting}
+\conceito{sec:superdisc}{Por que $T_{sc}$ e não $T_s$}
+
+\subsection*{Bloco 3 --- Controle (0,5)}
+Converta os ganhos contínuos para discretos e implemente as três parcelas:
+\[
+K_I=K_i\,T_s=0,032\qquad K_P=K_p-\frac{K_I}{2}=0,484\qquad K_D=\frac{K_d}{T_s}=20
+\]
+\begin{lstlisting}
+e(k)  = ref(k) - ym(k);
+uP(k) = KP*e(k);
+uI(k) = uI(k-1) + KI*e(k);
+uD(k) = KD*(e(k) - e(k-1));
+u(k)  = uP(k) + uI(k) + uD(k);
+u(k)  = min(max(u(k), 0), E);          % saturacao: o PWM so entrega 0..30 V
+\end{lstlisting}
+\conceito{sec:pid}{PID digital}
+
+\subsection*{Bloco 4 --- PWM + ADC (0,5)}
+\textbf{PWM:} a razão cíclica sai da equivalência de energia com o ZOH, $d(k)=u(k)\,P/E$ (em contagens de 0 a $P$). No laço interno, um comparador decide se o PWM está em $E$ ou em 0, e a planta é simulada a cada $T_{sc}$.\\
+\textbf{ADC:} no fim do laço interno pega-se o último valor do sensor (amostragem), limita-se à faixa 0--3\,V, quantiza-se com \texttt{round} em $2^{10}$ níveis e volta-se para a unidade original.
+\begin{lstlisting}
+d(k) = round(u(k)*P/E);                % ZOH -> PWM
+for cc = 1:P                           % laco superdiscretizado
+  kc = k*P + cc;
+  if cc <= d(k), pwm(kc) = E; else, pwm(kc) = 0; end            % comparador
+  y(kc)  = -dg(2)*y(kc-1) + ng(1)*pwm(kc) + ng(2)*pwm(kc-1);    % planta
+  ys(kc) = -dh(2)*ys(kc-1) + nh(1)*Kcc*y(kc) + nh(2)*Kcc*y(kc-1); % sensor
+end
+ymQ(k)  = round(min(max(ys(kc),0),EAD)*Q/EAD);   % ADC: limita e quantiza
+ym(k+1) = (ymQ(k)/Q*EAD)/Kcc;                    % volta para a unidade
+\end{lstlisting}
+\conceito{sec:pwm}{ZOH $\to$ PWM} \conceito{sec:adc}{Etapas do ADC}
+
+\begin{figure}[H]
+\centering\fig{f7_q4_simulacao.pdf}
+\caption{Resultado do programa completo (apêndice \ref{ap:q4}). Em (c), o PWM com largura $d(k)$ diferente a cada período de 0,1\,ms.}
+\end{figure}
+
+\begin{pegadinha}[Sobre a planta da Q4]
+O enunciado diz ``planta conforme questão 3, com $L=2$\,mH'', o que não fecha com esta versão da prova (o $L$ aparece na Q1). O programa usa $G(s)=3/(s+1)$ da Q2 só para rodar. Com $\tau=1$\,s, a saída não acompanha uma referência de 30\,ms (fica saturada subindo), mas a \textbf{estrutura} é o que vale nota.
+\end{pegadinha}
+
+% #####################################################################
+\clearpage
+\part{Conceitos}
+
+% =====================================================================
+\section{Visão geral do controle digital}\label{sec:visao}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=0.9cm]
+  \node (r) {$r(k)$};
+  \node[soma,right=0.6cm of r] (s) {};
+  \node[bloco,right=0.8cm of s] (C) {Controlador\\$C(z)$};
+  \node[bloco,right=0.8cm of C,fill=verm!6] (A) {PWM\\(ou ZOH)};
+  \node[bloco,right=0.8cm of A,fill=verde!7] (G) {Planta\\$G(s)$};
+  \node[right=0.9cm of G] (y) {$y(t)$};
+  \coordinate (yb) at ($(G.east)!0.5!(y.west)$);
+  \node[bloco,below=0.75cm of G,fill=verde!7] (S) {Sensor + cond.\\$S(s)$};
+  \node[bloco,below=0.75cm of C,fill=verm!6] (AD) {ADC\\(S/H + quant.)};
+  \draw[->] (r) -- (s);
+  \draw[->] (s) -- node[above,sinal]{$e(k)$} (C);
+  \draw[->] (C) -- node[above,sinal]{$u(k)$} (A);
+  \draw[->] (A) -- node[above,sinal]{$u(t)$} (G);
+  \draw[->] (G) -- (y); \fill (yb) circle (1.5pt);
+  \draw[->] (yb) |- (S);
+  \draw[->] (S) -- node[above,sinal]{$y_s(t)$} (AD);
+  \draw[->] (AD) -| node[pos=0.25,above,sinal]{$y_m(k)$} (s);
+  \node[sinal] at ($(s)+(-0.3,0.3)$) {$+$};
+  \node[sinal] at ($(s)+(0.3,-0.35)$) {$-$};
+  \begin{scope}[on background layer]
+    \node[draw=azul,dashed,rounded corners,fit=(s)(C)(AD),inner sep=0.3cm,label={[azul,font=\scriptsize]above:tempo discreto (DSP/$\mu$C)}] {};
+    \node[draw=verde,dashed,rounded corners,fit=(G)(S),inner sep=0.3cm,label={[verde,font=\scriptsize]above:tempo contínuo}] {};
+  \end{scope}
+\end{tikzpicture}
+\caption{Topologia típica (CA08, slide 2). As interfaces entre os dois mundos são o \textbf{PWM/ZOH} (digital $\to$ contínuo) e o \textbf{ADC} (contínuo $\to$ digital).}
+\end{figure}
+\usadoem{\volta{q2}{Q2}, \volta{q4}{Q4}}
+
+% =====================================================================
+\section{Função de referência}\label{sec:ref}
+
+\subsection{Sinais básicos}\label{sec:sinais}
+\[
+\delta(k)=\begin{cases}1,&k=0\\0,&k\neq0\end{cases}\qquad
+u(k)=\begin{cases}1,&k\ge0\\0,&k<0\end{cases}\qquad
+r(k)=\begin{cases}k,&k\ge0\\0,&k<0\end{cases}
+\]
+Deslocar no tempo: $u(k-N)$ liga em $k=N$. Qualquer onda quadrada ou trapezoidal é uma \textbf{soma de degraus e rampas deslocados}.
+
+\subsection{Forma de onda $\to$ expressão}
+\begin{enumerate}
+  \item Leia os níveis e os instantes de cada mudança.
+  \item Cada \textbf{salto} de $\Delta A$ em $t_0$ vira $\Delta A\,u(t-t_0)$.
+  \item Cada \textbf{início de rampa} com inclinação $m$ vira $m\,r(t-t_0)$; para \textbf{parar} a rampa em $t_1$, some $-m\,r(t-t_1)$.
+  \item Converta tempo em amostras: $N=t/T_s$.
+\end{enumerate}
+
+\subsection{Expressão $\to$ forma de onda}
+\[
+X(z)=\mathcal{Z}\Big\{A\sum_{k=0}^{\infty}(-1)^k\,u(n-Nk)\Big\}=A\,u(n)-A\,u(n-N)+A\,u(n-2N)-\cdots
+\]
+Liga $A$ em $n=0$, desliga em $N$, liga em $2N$\ldots: \textbf{onda quadrada} de amplitude $A$ e período de $2N$ amostras.
+\begin{figure}[H]
+\centering\fig{f2_onda_quadrada.pdf}
+\caption{CA08 ex.\,1: $\mathcal{Z}\{6+12\sum(-1)^k u(n-50k)\}$ vale 18 para $n=0\ldots49$ e 6 para $n=50\ldots99$ (o 6 é offset).}
+\end{figure}
+\begin{lstlisting}
+x(k) = 18;                 % nivel alto = offset + A
+if kq > 49, x(k) = 6; end  % metade baixa (offset)
+kq = kq + 1;
+if kq > 99, kq = 0; end    % periodo = 2N = 100 amostras
+\end{lstlisting}
+\usadoem{\volta{q4}{Q4 (bloco Referência)}}
+
+% =====================================================================
+\section{ZOH, PWM e superdiscretização}
+
+\subsection{ZOH --- retentor de ordem zero}\label{sec:zoh}
+O ZOH mantém $u(t)=u(k)$ durante todo o intervalo $kT_s\le t<(k+1)T_s$: \textbf{largura fixa} ($T_s$) e \textbf{amplitude variável}. A energia por período é a área $u(k)\,T_s$.
+\[
+\text{ZOH}(s)=\frac{1-e^{-sT}}{s}\qquad\Rightarrow\qquad G_{\text{ZOH}}(z)=(1-z^{-1})\,\mathcal{Z}\Big\{\frac{G(s)}{s}\Big\}\quad(\texttt{c2d(G,T,'zoh')})
+\]
+
+\subsection{ZOH $\to$ PWM}\label{sec:pwm}
+O PWM tem \textbf{amplitude fixa $E$} e \textbf{largura variável $d(k)$}. Igualando as energias:
+\[
+\boxed{u(k)\,T_s=d(k)\,E}\qquad\Rightarrow\qquad d(k)=\frac{u(k)\,T_s}{E}\ \text{(tempo)}\qquad\text{ou}\qquad d(k)=\frac{u(k)\,P}{E}\ \text{(contagens)}
+\]
+Se $u(k)$ puder ser negativo: $d(k)=|u(k)|P/E$, e \texttt{su = sign(u(k))} dá a polaridade.
+\begin{figure}[H]
+\centering\fig{f3_zoh_pwm.pdf}
+\caption{Mesma energia por período: a área azul (ZOH) é igual à vermelha (PWM) em cada $T_s$. Exemplo com $E=24$.}
+\end{figure}
+\usadoem{\volta{q4}{Q4 (bloco PWM+ADC)}}
+
+\subsection{Superdiscretização}\label{sec:superdisc}
+\begin{itemize}
+  \item O controle roda com $T_s$ (índice $k$). A planta e o sensor rodam com $T_{sc}=T_s/P$ (índice $k_c$), com $P>10$: é assim que se simula o ``contínuo'' no computador.
+  \item $P$ vem da resolução do PWM: $P=2^{\text{bits}}$ \textbf{ou} $P=T_s/\text{resolução em tempo}$.
+  \item Por isso \textbf{planta e sensor são discretizados com $T_{sc}$}: a cada amostra $k$ do controle, o laço interno dá $P$ passos na planta.
+  \item Índice: $k_c=k\,P+cc$, com $cc=1\ldots P$. Comparador: $\text{PWM}(k_c)=E$ se $cc\le d(k)$; senão, 0.
+\end{itemize}
+\usadoem{\volta{q4}{Q4 (blocos Discretização e PWM+ADC)}}
+
+% =====================================================================
+\section{Etapas do ADC}\label{sec:adc}
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=0.42cm,every node/.style={font=\small}]
+  \node (y) {$y(t)$};
+  \node[bloco,right=of y,minimum width=1.25cm,fill=verde!7] (K) {$K$};
+  \node[bloco,right=of K,minimum width=1.25cm,fill=verde!7] (F) {$F(s)$};
+  \node[soma,right=of F] (o) {};
+  \pic at ($(o)+(1.35,0)$) {amostrador};
+  \node[bloco,right=1.5cm of o,xshift=0.55cm,minimum width=1.25cm,fill=verm!6] (H) {$H(s)$};
+  \node[bloco,right=of H,minimum width=1.25cm,fill=verm!6] (Q) {$Q$};
+  \node[right=of Q] (ym) {$y_m(k)$};
+  \node[above=0.35cm of o,font=\scriptsize] (off) {offset};
+  \draw[->] (y) -- (K); \draw[->] (K) -- (F); \draw[->] (F) -- (o);
+  \draw[->] (off) -- (o);
+  \draw (o) -- ($(o)+(1.0,0)$); \draw[->] ($(o)+(1.7,0)$) -- (H);
+  \draw[->] (H) -- (Q); \draw[->] (Q) -- (ym);
+  \node[below=0.15cm of K,font=\scriptsize] {1. transdutor};
+  \node[below=0.15cm of F,font=\scriptsize] {2. filtro};
+  \node[below=0.35cm of o,font=\scriptsize] {3. offset};
+  \node[font=\scriptsize] at ($(o)+(1.35,-0.5)$) {4. amostr.};
+  \node[below=0.15cm of H,font=\scriptsize] {5. retenção};
+  \node[below=0.15cm of Q,font=\scriptsize] {6. quantiz.};
+\end{tikzpicture}
+\caption{Cadeia de medição: condicionamento de sinais (1--3) e conversão A/D (4--6).}
+\end{figure}
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{l X l}
+\toprule
+Etapa & O que faz & Modelo no código\\
+\midrule
+1. Transdutor & Grandeza física $\to$ tensão (ganho $K$) & \texttt{yng(kc) = K*y(kc)}\\
+2. Filtro $F(s)$ & Limita banda e ruído & equação de diferenças com $T_{sc}$\\
+3. Offset & Ajusta para a faixa do ADC & \texttt{yns(kc) = yf(kc) + offset}\\
+4. Amostragem & Pega o último valor do laço $k_c$ & \texttt{ynsT(k) = yns(kc)}\\
+5. Retenção & Mantém constante durante a conversão & \texttt{ynsR(kc:kc+P) = ynsT(k)}\\
+6. Quantização & Nível digital mais próximo ($2^n$ níveis) & \texttt{ymQ(k) = round(v*2\^{}n/EAD)}\\
+7. Reconversão & Volta para a unidade da grandeza & \texttt{ym(k+1) = (ymQ/2\^{}n*EAD-offset)/K}\\
+\bottomrule
+\end{tabularx}
+\end{table}
+\begin{itemize}
+  \item Ganho típico do condicionamento: $K=E_{AD}/(\text{máximo da saída})$. Na prova: $K=3/30=0,1$.
+  \item LSB do ADC de 10 bits em 0--3\,V: $3/1024\approx2,93$\,mV. O erro de quantização é proporcional a $2^{-n}$.
+  \item Exemplo: $y=17,3$\,V $\Rightarrow v=1,73$\,V $\Rightarrow y_{mQ}=\text{round}(1,73\cdot1024/3)=591\Rightarrow y_m=591/1024\cdot3/0,1=17,31$\,V.
+\end{itemize}
+\usadoem{\volta{q4}{Q4 (bloco PWM+ADC)}}
+
+% =====================================================================
+\section{Malha fechada com amostradores}\label{sec:malha}
+
+\subsection{Regras de cascata (CA09)}\label{sec:regras}
+\begin{enumerate}
+  \item \textbf{Entrada amostrada:} $Y(s)=G(s)X^*(s)\Rightarrow Y(z)=G(z)X(z)$.
+  \item \textbf{Entrada não amostrada:} $Y^*(s)=[G(s)X(s)]^*=GX(z)$, e $GX(z)\neq G(z)X(z)$.
+  \item \textbf{Cascata com amostrador entre os blocos:} $G(z)\,H(z)$.
+  \item \textbf{Cascata sem amostrador entre os blocos:} $GH(z)=\mathcal{Z}\{G(s)H(s)\}$. \textbf{Primeiro multiplica em $s$, depois transforma.} A ordem importa porque a transformada $\mathcal{Z}$ de um produto não é o produto das transformadas.
+  \item Atalho: $\text{FTMF}=\dfrac{\text{FTD}}{1+\text{FTMA}}$, em que cada trecho contínuo entre dois amostradores vira \textbf{uma} transformada $\mathcal{Z}$.
+\end{enumerate}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+  \node (x) at (0,0) {$X(s)$};
+  \node[soma] (s) at (1.4,0) {};
+  \pic at (2.7,0) {amostrador};
+  \node[bloco,fill=verde!7] (G) at (4.6,0) {$G(s)$};
+  \node (y) at (7.2,0) {$Y(s)$};
+  \coordinate (yb) at (6.2,0);
+  \node[bloco,fill=verde!7] (H) at (4.6,-1.5) {$H(s)$};
+  \draw[->] (x) -- (s);
+  \draw (s) -- node[above,sinal]{$E(s)$} (2.35,0);
+  \draw[->] (3.05,0) -- node[above,sinal]{$E^*(s)$} (G);
+  \draw[->] (G) -- (y); \fill (yb) circle (1.5pt);
+  \draw[->] (yb) |- (H);
+  \draw[->] (H) -| (s);
+  \node[sinal] at (1.1,0.3) {$+$}; \node[sinal] at (1.15,-0.4) {$-$};
+\end{tikzpicture}
+\hspace{1cm}
+\raisebox{0.9cm}{$\displaystyle\frac{Y(z)}{X(z)}=\frac{G(z)}{1+GH(z)}$}
+\caption{Caso clássico: amostrador só no erro. Com controlador digital: $\frac{Y(z)}{X(z)}=\frac{C(z)G(z)}{1+C(z)\,GH(z)}$.}
+\end{figure}
+
+\subsection{Receita passo a passo}
+\begin{enumerate}
+  \item Marque onde estão os amostradores ($\delta_T$). Cada amostrador ``fecha'' um trecho contínuo.
+  \item Escreva o erro: $E(s)=X(s)-(\text{sinal realimentado})$.
+  \item Escreva as saídas em função de $E^*(s)$.
+  \item Aplique a transformada estrela: o que já tem $^*$ sai da estrela; o que é contínuo fica junto.
+  \item Isole $E^*$ e substitua em $Y$.
+\end{enumerate}
+
+\subsection{Com ou sem ZOH?}\label{sec:zoh-ou-z}
+Se o diagrama \textbf{só tem amostradores} ($\delta_T$), use $G(z)=\mathcal{Z}\{G(s)\}$ (é o que o professor faz no CA11, ex.\,2: $\frac{3}{s+3}\to\frac{3z}{z-e^{-3T}}$). Se houver um bloco \textbf{ZOH}, use $(1-z^{-1})\mathcal{Z}\{G(s)/s\}$ (ex.: motor do CA11, slide 4). \conceito{sec:zoh}{O que é o ZOH}
+
+No MATLAB, \texttt{c2d(G,T,'impulse')} devolve $T\cdot\mathcal{Z}\{G\}$, então não use isso para conferir.
+
+\subsection{Tabela $\mathcal{Z}$ mínima}\label{sec:tabelaz}
+\begin{table}[H]
+\centering\renewcommand{\arraystretch}{2.3}
+\begin{tabular}{cc}
+\toprule
+$G(s)$ & $G(z)=\mathcal{Z}\{G(s)\}$\\
+\midrule
+$\dfrac1s$ & $\dfrac{z}{z-1}$\\
+$\dfrac1{s+a}$ & $\dfrac{z}{z-e^{-aT}}$\\
+$\dfrac1{s^2}$ & $\dfrac{Tz}{(z-1)^2}$\\
+$\dfrac1{(s+a)(s+b)}$ & $\dfrac{1}{b-a}\cdot\dfrac{z\,(e^{-aT}-e^{-bT})}{(z-e^{-aT})(z-e^{-bT})}$\\
+\bottomrule
+\end{tabular}
+\end{table}
+Para produtos como $\frac1{(s+a)(s+b)}$, faça frações parciais e transforme termo a termo.
+\usadoem{\volta{q2}{Q2}}
+
+% =====================================================================
+\section{PID digital}\label{sec:pid}
+
+\subsection{Do contínuo ao discreto (CA10, slides 6--8)}
+\begin{gather*}
+u(t)=K\Big[e(t)+\frac1{T_i}\int_0^t e\,dt+T_d\frac{de}{dt}\Big]\\
+\Big\downarrow\ \text{integral trapezoidal + derivada por diferença}\\
+\text{PID}(z)=\frac{U(z)}{E(z)}=K_P+K_I\frac{1}{1-z^{-1}}+K_D(1-z^{-1})
+\end{gather*}
+
+\begin{table}[H]
+\centering\renewcommand{\arraystretch}{2.3}
+\begin{tabular}{ccc}
+\toprule
+Ganho discreto & Em $K,\,T_i,\,T_d$ & Em $K_p,\,K_i,\,K_d$ (forma paralela)\\
+\midrule
+$K_P$ & $K-\dfrac{K\,T}{2T_i}$ & $K_p-\dfrac{K_i\,T}{2}$\\
+$K_I$ & $\dfrac{K\,T}{T_i}$ & $K_i\,T$\\
+$K_D$ & $\dfrac{K\,T_d}{T}$ & $\dfrac{K_d}{T}$\\
+\bottomrule
+\end{tabular}
+\end{table}
+Conversão entre as formas: $K_p=K$, $K_i=K/T_i$, $K_d=K\,T_d$. O termo $-K\,T/(2T_i)$ em $K_P$ aparece porque a integral trapezoidal ``carrega'' meio termo proporcional.
+
+\subsection{Equações de diferenças}
+Aplicando $z^{-1}X(z)\leftrightarrow x(k-1)$ em cada parcela:
+\begin{lstlisting}
+uP(k) = KP*e(k);
+uI(k) = uI(k-1) + KI*e(k);
+uD(k) = KD*(e(k) - e(k-1));
+u(k)  = uP(k) + uI(k) + uD(k);   % + saturacao
+\end{lstlisting}
+
+\subsection{Forma em razão de polinômios}
+\[
+\text{PID}(z)=\frac{(K_P+K_I+K_D)\,z^2-(K_P+2K_D)\,z+K_D}{z\,(z-1)}
+\]
+\[
+u(k)=u(k-1)+(K_P+K_I+K_D)\,e(k)-(K_P+2K_D)\,e(k-1)+K_D\,e(k-2)
+\]
+Com $T_s$ pequeno, $K_D$ fica grande e $K_I$ fica pequeno (é o ``efeito do tempo de amostragem nos ganhos'' dos slides).
+\usadoem{\volta{q4}{Q4 (bloco Controle)}}
+
+% =====================================================================
+\section{Estabilidade e método de Jury}\label{sec:jury}
+
+\subsection{Condição de estabilidade em $z$}\label{sec:polos}
+O sistema é estável $\iff$ \textbf{todos os polos} (raízes do denominador da FTMF) têm $|z|<1$, ou seja, estão dentro do círculo unitário.
+\begin{itemize}
+  \item Os zeros não importam para a estabilidade.
+  \item Polo com $|z|=1$: \textbf{criticamente estável} (nem cresce nem decai).
+  \item Para 1ª e 2ª ordem, calcule as raízes direto (Bhaskara). Para 3ª ordem ou mais, use Jury (ou Routh com $z=\frac{w+1}{w-1}$).
+\end{itemize}
+\usadoem{\volta{q1}{Q1}, \volta{q3}{Q3}}
+
+\subsection{Algoritmo}\label{sec:jury-alg}
+Escreva $P(z)=a_0z^n+a_1z^{n-1}+\cdots+a_n$ em potências \textbf{decrescentes}, com $\mathbf{a_0>0}$ (se o polinômio vier em $z^{-1}$, multiplique por $z^n$).
+\begin{table}[H]
+\centering
+\begin{tabular}{cl}
+\toprule
+Condição & Teste\\
+\midrule
+C1 & $|a_n|<a_0$\\
+C2 & $P(1)>0$\quad(soma dos coeficientes)\\
+C3 & $P(-1)>0$ se $n$ é \textbf{par};\quad $P(-1)<0$ se $n$ é \textbf{ímpar}\\
+C4 & Tabela de Jury: $|b_{n-1}|>|b_0|$, $|c_{n-2}|>|c_0|$, \ldots, até a linha de 3 termos\\
+\bottomrule
+\end{tabular}
+\end{table}
+\textbf{Tabela de Jury:} linha 1: $a_n\ \ldots\ a_0$; linha 2: $a_0\ \ldots\ a_n$.
+\[
+b_k=\begin{vmatrix}a_n & a_{n-1-k}\\ a_0 & a_{k+1}\end{vmatrix}=a_n\,a_{k+1}-a_0\,a_{n-1-k},\qquad k=0,\ldots,n-1
+\]
+Repita com os $b$'s para obter os $c$'s, até sobrar um polinômio de 2ª ordem.
+
+\textbf{Para achar a faixa de um parâmetro ($K$, $L$\ldots):} cada condição vira uma desigualdade, e a faixa final é a \textbf{interseção}. Em C4, resolva os dois lados do módulo: $-|b_{n-1}|<b_0<|b_{n-1}|$.
+\usadoem{\volta{q1}{Q1}}
+
+\subsection{Atalhos}\label{sec:jury-atalhos}
+\begin{dica}[Fórmulas prontas]
+\textbf{$n=2$} ($z^2+a_1z+a_2$): $|a_2|<1$, $P(1)>0$ e $P(-1)>0$. Não precisa de C4.\\[3pt]
+\textbf{$n=3$} ($a_0z^3+a_1z^2+a_2z+a_3$): $b_0=a_3a_1-a_0a_2$, $b_2=a_3^2-a_0^2$; C4: $|b_2|>|b_0|$.\\
+(Conferido com o exemplo do slide: $a=[1\ \ {-1,1}\ \ {-0,1}\ \ 0,2]\Rightarrow b_0=-0,12$ e $b_2=-0,96$.)\\[3pt]
+\textbf{Caso limite:} se alguma condição dá ``$=0$'', há polo \textbf{sobre} o círculo unitário: criticamente estável.
+\end{dica}
+\usadoem{\volta{q1}{Q1}, \volta{q2}{Q2 (bônus)}}
+
+% =====================================================================
+\section{Discretização e equação de diferenças}
+
+\subsection{Forward, Backward e Tustin}\label{sec:forward}
+\begin{minipage}[c]{0.6\linewidth}
+\small\renewcommand{\arraystretch}{2.2}
+\begin{tabular}{lll}
+\toprule
+Método & Substituição & Observação\\
+\midrule
+Forward & $s=\dfrac{z-1}{T}$ & pode \textbf{desestabilizar}\\
+Backward & $s=\dfrac{z-1}{Tz}$ & sempre estável\\
+Tustin & $s=\dfrac{2}{T}\dfrac{z-1}{z+1}$ & semiplano esq. $\to$ círculo\\
+\bottomrule
+\end{tabular}
+
+\vspace{6pt}
+No Forward, cada polo vira $z=1+Ts$. O eixo $j\omega$ vira a \textbf{reta} $\text{Re}\{z\}=1$, que fica \emph{fora} do círculo: polos estáveis mas pouco amortecidos podem cair fora ou na fronteira (foi o que aconteceu na Q3).
+\end{minipage}\hfill
+\begin{minipage}[c]{0.37\linewidth}
+\centering\includegraphics[width=\linewidth]{figuras/f8_mapeamentos.pdf}
+\end{minipage}
+\usadoem{\volta{q3}{Q3}}
+
+\subsection{De $G(z)$ para equação de diferenças}\label{sec:ed}
+\begin{enumerate}
+  \item Escreva $G(z)=Y(z)/U(z)$ e \textbf{cruze}: $Y(z)\cdot\text{den}(z)=U(z)\cdot\text{num}(z)$.
+  \item Use o deslocamento: $z^{n}Y(z)\leftrightarrow y(k+n)$ e $z^{-n}Y(z)\leftrightarrow y(k-n)$.
+  \item Ajuste o índice para o que a questão pede, subtraindo o mesmo valor de \textbf{todos} os termos.
+  \item Isole o termo de maior índice.
+\end{enumerate}
+Exemplo (CA07): $\dfrac{Y}{R}=\dfrac{0,3z^{-1}+0,1z^{-2}}{1-0,7z^{-1}+0,1z^{-2}}\Rightarrow y(k)=0,7y(k-1)-0,1y(k-2)+0,3r(k-1)+0,1r(k-2)$.
+\usadoem{\volta{q3}{Q3 (b)}}
+
+% #####################################################################
+\clearpage
+\part{Exercícios extras e checklist}
+
+\section{Exercício do CA11 (faixa de $K$)}
+$\dfrac{Y}{X}=\dfrac{1}{1-0,6z^{-1}-0,3z^{-2}+Kz^{-3}}$. Multiplique por $z^3$: $P(z)=z^3-0,6z^2-0,3z+K$.
+\begin{itemize}
+  \item C1: $|K|<1$;\quad C2: $0,1+K>0\Rightarrow K>-0,1$;\quad C3: $-1,3+K<0\Rightarrow K<1,3$.
+  \item C4: $b_0=0,3-0,6K$ e $b_2=K^2-1$, então $1-K^2>|0,3-0,6K|$:
+  para $K\le0,5$: $K^2-0,6K-0,7<0\Rightarrow K>-0,589$; para $K>0,5$: $K^2+0,6K-1,3<0\Rightarrow K<0,879$.
+\end{itemize}
+\begin{resposta}
+$-0,1<K<0,879$. O outro sistema do mesmo exercício, $1/(1-0,6z^{-1}-0,8z^{-2}+0,7z^{-3}+0,2z^{-4})$, é \textbf{estável} (polos com módulos 0,971; 0,971; 0,893; 0,237).
+\end{resposta}
+\begin{figure}[H]
+\centering\fig{f9_ca11_ganho.pdf}
+\caption{Exercício do CA11: $\max|z_i|$ em função de $K$.}
+\end{figure}
+\conceito{sec:jury-alg}{Jury}
+
+\section{Exercícios para treinar}
+\begin{enumerate}
+  \item \textbf{Jury:} ache a faixa de $K$ para $P(z)=z^3+0,5z^2+Kz+0,2$.
+  \item \textbf{Malha + Jury} (CA11 ex.\,2, diagrama de baixo): $x\to\delta_T\to C(z)=K\to G(s)=\frac{3}{s+3}\to y$; $y\to H(s)=\frac{8}{s+8}\to\delta_T\to F(z)=\frac{0,2}{z-0,8}\to(-)$. $T_s=0,1$\,s. Ache a FTMF e a faixa de $K$.
+  \item \textbf{PID:} $K=2$, $T_i=0,01$\,s, $T_d=1$\,ms, $T=100\,\mu$s. Ache $K_P$, $K_I$, $K_D$ e escreva $u(k)$.
+  \item \textbf{PWM:} $u(k)=12$\,V, $E=24$\,V, $T_s=100\,\mu$s, PWM de 8 bits. Ache $d(k)$ em contagens e o tempo ligado.
+  \item \textbf{Referência:} esboce $\mathcal{Z}\{6+12\sum(-1)^ku(n-50k)\}$ e escreva o código.
+  \item \textbf{Forward:} discretize $G(s)=\frac{1}{s+30}$ com $T=0,1$\,s. O resultado é estável?
+\end{enumerate}
+
+\subsection*{Respostas}
+\begin{enumerate}
+  \item C2: $K>-1,7$. C3: $-0,3-K<0\Rightarrow K>-0,3$. C4: $b_0=0,1-K$, $b_2=-0,96\Rightarrow-0,86<K<1,06$. \textbf{Faixa: $-0,3<K<1,06$.}
+  \item $\text{FTMF}=\dfrac{K\,G(z)}{1+K\,F(z)\,GH(z)}$, com $G(z)=\dfrac{3z}{z-0,7408}$ e $GH(z)=\dfrac{1,3991z}{(z-0,7408)(z-0,4493)}$.\\
+  $P(z)=(z-0,8)(z-0,7408)(z-0,4493)+0,2798Kz=z^3-1,9901z^2+(1,2850+0,2798K)z-0,2663$.\\
+  Jury: C2 $\Rightarrow K>-0,102$; C4: $b_0=-0,7550-0,2798K$, $|b_2|=0,9291\Rightarrow K<0,622$. \textbf{Faixa: $-0,102<K<0,622$.}
+  \item $K_P=2-\frac{2\cdot10^{-4}}{0,02}=\mathbf{1,99}$; $K_I=\frac{2\cdot10^{-4}}{0,01}=\mathbf{0,02}$; $K_D=\frac{2\cdot10^{-3}}{10^{-4}}=\mathbf{20}$.\\
+  $u(k)=1,99\,e(k)+[u_I(k-1)+0,02\,e(k)]+20\,(e(k)-e(k-1))$.
+  \item $P=2^8=256\Rightarrow d=12\cdot256/24=\mathbf{128}$ contagens $\Rightarrow$ tempo ligado $=12\cdot100\,\mu\text{s}/24=\mathbf{50\,\mu s}$ (50\%).
+  \item 18 para $n=0\ldots49$, 6 para $n=50\ldots99$, repetindo (período de 100 amostras). Código na seção \ref{sec:ref}.
+  \item $z-1=0,1\cdot(-30)\Rightarrow$ polo em $\mathbf{z=-2}$: $|z|>1$, \textbf{instável}, embora $G(s)$ seja estável. É preciso $T<2/30\approx0,067$\,s.
+\end{enumerate}
+
+\section{Checklist de pegadinhas}
+\begin{itemize}[label=$\square$]
+  \item Ordenar o polinômio em potências \textbf{decrescentes} antes do Jury (a Q1 vem embaralhada). \hfill\conceito{sec:jury-alg}{Jury}
+  \item Polinômio em $z^{-1}$? Multiplique por $z^n$ antes de aplicar o Jury.
+  \item C3 muda com a paridade de $n$: \textbf{par} $\Rightarrow P(-1)>0$; \textbf{ímpar} $\Rightarrow P(-1)<0$.
+  \item Faixa de $K$ = \textbf{interseção} de todas as condições.
+  \item $GH(z)=\mathcal{Z}\{G(s)H(s)\}$, \textbf{não} $G(z)\cdot H(z)$. Multiplique em $s$ primeiro (e veja se cancela algo). \hfill\conceito{sec:regras}{Regras}
+  \item Sem ZOH no diagrama $\Rightarrow$ transformada $\mathcal{Z}$ direta. Com ZOH $\Rightarrow(1-z^{-1})\mathcal{Z}\{G/s\}$. \hfill\conceito{sec:zoh-ou-z}{ZOH}
+  \item Planta e sensor discretizados com $T_{sc}=T_s/P$, não com $T_s$. \hfill\conceito{sec:superdisc}{Superdiscretização}
+  \item PWM: $d=u\,P/E$ (contagens) ou $d=u\,T_s/E$ (tempo). \hfill\conceito{sec:pwm}{PWM}
+  \item ADC: limitar a entrada a $0\ldots E_{AD}$, aplicar \texttt{round(v*2\^{}n/EAD)} e voltar à unidade. \hfill\conceito{sec:adc}{ADC}
+  \item PID: $K_P=K_p-K_iT/2$, $K_I=K_iT$, $K_D=K_d/T$. \hfill\conceito{sec:pid}{PID}
+  \item Equação de diferenças: deslocar \textbf{todos} os índices juntos. \hfill\conceito{sec:ed}{Eq. de diferenças}
+\end{itemize}
+
+% =====================================================================
+\appendix
+\section{Programa completo da Q4}\label{ap:q4}
+\lstinputlisting{q4_simulacao_pid_pwm_adc.m}
+\usadoem{\volta{q4}{Q4}}
+
+\end{document}
