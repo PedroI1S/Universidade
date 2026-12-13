@@ -1,0 +1,30 @@
+{
+    "pgsql.connections": [
+        {
+            "id": "1352BE59-8852-4A92-A039-4BBB2989493D",
+            "groupId": "3DDBB805-16C8-4435-96EF-8DBDA9DC6CF9",
+            "authenticationType": "SqlLogin",
+            "connectTimeout": 15,
+            "applicationName": "vscode-pgsql",
+            "clientEncoding": "utf8",
+            "sslmode": "disable",
+            "sshSavePassword": true,
+            "savePassword": true,
+            "sslRootCertMode": "none",
+            "server": "localhost",
+            "user": "disciplina",
+            "password": "",
+            "database": "disciplina",
+            "profileName": "disciplina-docker",
+            "port": "5433",
+            "expiresOn": 0,
+            "sshPassword": ""
+        }
+    ],
+    "mdb.presetConnections": [
+        {
+            "name": "P2 - MongoDB (docker)",
+            "connectionString": "mongodb://localhost:27017/p2?directConnection=true"
+        }
+    ]
+}

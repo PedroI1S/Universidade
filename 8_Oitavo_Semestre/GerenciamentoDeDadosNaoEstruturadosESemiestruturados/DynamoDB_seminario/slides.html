@@ -1,0 +1,807 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Seminário DynamoDB</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=STIX+Two+Text:ital,wght@0,400;0,600;0,700;1,400;1,600&family=Atkinson+Hyperlegible+Next:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: paginação de paper de sistemas (SOSP/USENIX) — cabeçalho corrente com §, figuras e tabelas numeradas;
+   composição varia: "prancha" (figura/tabela inteira) ou "split" (título à esquerda, conteúdo à direita).
+   Tema único claro, escolhido para projetor em sala iluminada. */
+:root {
+  --paper: #FFFFFF;
+  --panel: #F0F1EE;     /* blocos de código, faixas inativas */
+  --ink: #111213;       /* texto, filetes estruturais */
+  --ink2: #525456;      /* legendas, eixos, réplicas passivas */
+  --rule: #D4D6D2;      /* filetes finos entre linhas */
+  --red: #B91C1C;       /* caminho crítico: líder, hash atingido, CP, scan */
+  --red-soft: #F7E3E1;
+  --teal: #0F4C5C;      /* leitura por chave, AP, query */
+  --teal-soft: #E1ECEE;
+  --backdrop: #2A2B2C;  /* em volta do palco */
+  --f-display: "STIX Two Text", "STIX Two", Georgia, "Times New Roman", serif;
+  --f-body: "Atkinson Hyperlegible Next", "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+  --f-mono: "JetBrains Mono", "SFMono-Regular", Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; margin: 0; }
+body { background: var(--backdrop); color: var(--ink); font-family: var(--f-body); overflow: hidden; }
+
+#stage {
+  position: absolute; left: 50%; top: 50%;
+  width: 1280px; height: 720px; transform-origin: center center;
+  background: var(--paper);
+}
+.slide { position: absolute; inset: 0; padding: 84px 64px 58px; }
+
+/* cabeçalho corrente e rodapé, como em um paper */
+.rh {
+  position: absolute; top: 24px; left: 64px; right: 64px;
+  display: flex; justify-content: space-between; align-items: baseline;
+  padding-bottom: 9px; border-bottom: 2px solid var(--ink);
+  font: 400 14px/1 var(--f-mono); color: var(--ink2);
+}
+.rh b { color: var(--ink); font-weight: 600; }
+.ft {
+  position: absolute; bottom: 20px; left: 64px; right: 64px;
+  display: flex; justify-content: space-between;
+  font: 400 14px/1 var(--f-mono); color: var(--ink2); font-variant-numeric: tabular-nums;
+}
+
+h1, h2 { font-family: var(--f-display); margin: 0; font-weight: 700; letter-spacing: -.005em; text-wrap: balance; }
+p { margin: 0; }
+b, strong { font-weight: 700; }
+code, .mono { font-family: var(--f-mono); }
+
+/* prancha: título de uma linha + figura/tabela ocupando a página */
+.plate { display: flex; flex-direction: column; gap: 16px; height: 100%; }
+.plate > h2 { font-size: 34px; line-height: 1.15; }
+.plate figure { margin: 0; flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: 12px; }
+figcaption, .cap { font-size: 16px; line-height: 1.4; color: var(--ink2); max-width: 90ch; }
+figcaption b, .cap b { color: var(--ink); }
+
+/* split: título + síntese à esquerda, conteúdo à direita */
+.split { display: grid; grid-template-columns: 34% 1fr; gap: 56px; height: 100%; align-items: start; }
+.split > .lhs { display: flex; flex-direction: column; gap: 22px; padding-top: 6px; }
+.split h2 { font-size: 40px; line-height: 1.1; }
+.synth { font: italic 400 23px/1.4 var(--f-display); color: var(--ink2); }
+.split > .rhs { min-width: 0; }
+
+/* linhas de definição separadas por filetes */
+.rows { margin: 0; display: grid; grid-template-columns: auto 1fr; }
+.rows > dt, .rows > dd { padding: 14px 0; border-top: 1px solid var(--rule); margin: 0; }
+.rows > dt { font-weight: 700; font-size: 21px; padding-right: 28px; }
+.rows > dd { font-size: 21px; line-height: 1.4; }
+.rows > dt:first-of-type, .rows > dt:first-of-type + dd { border-top: 2px solid var(--ink); }
+
+svg { display: block; width: 100%; height: auto; overflow: visible; }
+.s-ink { stroke: var(--ink); fill: none; stroke-width: 2; }
+.s-ink2 { stroke: var(--ink2); fill: none; stroke-width: 1.6; }
+.s-red { stroke: var(--red); fill: none; stroke-width: 2.4; }
+.s-teal { stroke: var(--teal); fill: none; stroke-width: 2.4; }
+.s-dash { stroke-dasharray: 6 5; }
+.f-paper { fill: var(--paper); }
+.f-panel { fill: var(--panel); }
+.f-red { fill: var(--red); }
+.f-red-soft { fill: var(--red-soft); }
+.f-teal { fill: var(--teal); }
+.f-teal-soft { fill: var(--teal-soft); }
+.f-ink2 { fill: var(--ink2); }
+.t-yr { fill: var(--ink); font: 700 30px var(--f-display); }
+.t-b { fill: var(--ink); font: 700 18px var(--f-body); }
+.t { fill: var(--ink); font: 400 17px var(--f-body); }
+.t-2 { fill: var(--ink2); font: 400 15px var(--f-body); }
+.t-m { fill: var(--ink2); font: 400 13.5px var(--f-mono); }
+.t-mr { fill: var(--red); font: 600 15px var(--f-mono); }
+.t-mt { fill: var(--teal); font: 600 15px var(--f-mono); }
+.t-red { fill: var(--red); font: 700 17px var(--f-body); }
+.t-teal { fill: var(--teal); font: 700 17px var(--f-body); }
+.t-big { font: 700 30px var(--f-display); }
+
+/* ---------- 1 capa ---------- */
+.cover { display: grid; grid-template-columns: 1.15fr 1fr; gap: 60px; align-items: start; padding-top: 24px; }
+.cover .meta { font: 400 15px var(--f-mono); color: var(--ink2); }
+.cover h1 { font-size: 88px; line-height: .98; margin: 22px 0 16px; }
+.cover .sub { font: italic 400 28px/1.3 var(--f-display); color: var(--ink2); max-width: 24ch; }
+.team { margin-top: 26px; }
+.team p { font: 700 22px var(--f-display); }
+.team ul { margin: 8px 0 0; padding-left: 24px; font-size: 21px; line-height: 1.5; }
+.team li::marker { color: var(--red); }
+.abstract { margin-top: 22px; font-size: 19px; line-height: 1.5; max-width: 50ch; }
+.abstract b { font-family: var(--f-display); font-size: 21px; }
+.wire {
+  margin: 0; background: var(--panel); padding: 22px 24px;
+  font: 400 18px/1.65 var(--f-mono); white-space: pre; border-top: 2px solid var(--ink);
+}
+.wire .k { color: var(--teal); }
+.wire .t { color: var(--red); font-weight: 600; }
+.toc { position: absolute; left: 64px; right: 64px; bottom: 58px; font: 400 15px/1.5 var(--f-mono); color: var(--ink2); padding-top: 12px; border-top: 1px solid var(--rule); }
+.toc b { color: var(--ink); font-weight: 600; }
+
+/* ---------- achados em duas colunas ---------- */
+.findings { display: grid; grid-template-columns: 1fr 1fr; gap: 0; border-top: 1px solid var(--rule); }
+.findings p { padding: 16px 28px 0 0; font-size: 20px; line-height: 1.45; }
+.findings p + p { padding-left: 28px; border-left: 1px solid var(--rule); }
+.findings p b { font-family: var(--f-display); font-size: 23px; }
+
+/* ---------- tabelas ---------- */
+table { border-collapse: collapse; width: 100%; }
+.tab th { text-align: left; font: 700 17px var(--f-body); padding: 0 18px 10px 0; border-bottom: 2px solid var(--ink); vertical-align: bottom; }
+.tab th small { display: block; font: 400 13.5px var(--f-mono); color: var(--teal); margin-top: 3px; }
+.tab td { padding: 10px 18px 10px 0; border-bottom: 1px solid var(--rule); font-size: 19px; line-height: 1.35; vertical-align: top; }
+.tab tbody tr:last-child td { border-bottom: 2px solid var(--ink); }
+.tab td.k { font: 400 18px var(--f-mono); white-space: nowrap; }
+.opt { text-decoration: underline dotted var(--teal) 2px; text-underline-offset: 4px; }
+.attrs { font: 400 16.5px var(--f-mono); color: var(--ink2); }
+.attrs b { color: var(--ink); font-weight: 600; }
+td.coll { position: relative; width: 150px; padding-right: 26px !important; text-align: right; font: 600 14px/1.35 var(--f-mono); color: var(--teal); vertical-align: middle !important; border-bottom-color: transparent !important; }
+td.coll::after { content: ""; position: absolute; right: 8px; top: 10px; bottom: 10px; width: 9px; border: 2px solid var(--teal); border-right: none; }
+td.gap { border-bottom-color: transparent !important; }
+.strip4 { display: grid; grid-template-columns: repeat(4, 1fr); }
+.strip4 > div { padding: 12px 20px 0 0; font-size: 18px; line-height: 1.4; }
+.strip4 > div + div { padding-left: 20px; border-left: 1px solid var(--rule); }
+.strip4 b { display: block; font-family: var(--f-display); font-size: 20px; margin-bottom: 4px; }
+
+.verdict { font: 600 16px var(--f-mono); }
+.verdict.ok { color: var(--teal); }
+.verdict.no { color: var(--red); }
+.tab.cmp td:first-child { font-weight: 700; width: 15%; }
+.tab.cmp td { font-size: 18.5px; padding-top: 8px; padding-bottom: 8px; }
+
+/* ---------- demo ---------- */
+.demo { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; }
+.demo h3 { margin: 0 0 8px; font: 700 20px var(--f-display); }
+.code { margin: 0; background: var(--panel); padding: 16px 20px; font: 400 18px/1.55 var(--f-mono); white-space: pre; border-top: 2px solid var(--ink); min-height: 190px; }
+.code .c { color: var(--ink2); }
+.code .k { color: var(--teal); font-weight: 600; }
+.code.scan .k { color: var(--red); }
+.cells { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 14px; }
+.cells span { border: 1.5px solid var(--rule); padding: 8px 4px; text-align: center; font: 400 14px var(--f-mono); color: var(--ink2); }
+.cells .read-t { background: var(--teal-soft); border-color: var(--teal); color: var(--ink); }
+.cells .read-r { background: var(--red-soft); border-color: var(--red); color: var(--ink); }
+.cells .ret { outline: 2.5px solid var(--ink); outline-offset: -1px; font-weight: 600; }
+.tally { margin-top: 10px; font: 600 17px var(--f-mono); }
+.tally.t { color: var(--teal); } .tally.r { color: var(--red); }
+.cmd { font: 400 15px var(--f-mono); color: var(--ink2); padding-top: 12px; border-top: 1px solid var(--rule); display: flex; gap: 36px; }
+.cmd code { color: var(--ink); }
+
+/* ---------- empresas ---------- */
+.headline { display: grid; grid-template-columns: auto 1fr; gap: 36px; align-items: end; padding-bottom: 18px; border-bottom: 2px solid var(--ink); }
+.headline .n { font: 700 76px/0.95 var(--f-display); letter-spacing: -.02em; font-variant-numeric: lining-nums tabular-nums; }
+.headline .n small { font-size: 34px; letter-spacing: 0; }
+.headline p { font-size: 19px; line-height: 1.45; color: var(--ink2); padding-bottom: 6px; }
+.headline p b { color: var(--ink); }
+
+/* ---------- referências ---------- */
+ol.refs { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 16px; counter-reset: r; }
+ol.refs li { counter-increment: r; display: grid; grid-template-columns: 44px 1fr; font-size: 19px; line-height: 1.45; }
+ol.refs li::before { content: "[" counter(r) "]"; font: 400 17px var(--f-mono); color: var(--ink2); padding-top: 2px; }
+ol.refs .url { display: block; font: 400 14px var(--f-mono); color: var(--ink2); word-break: break-all; }
+
+/* ---------- controles e notas ---------- */
+#bar { position: fixed; right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(14px + env(safe-area-inset-bottom, 0px)); display: flex; gap: 6px; opacity: 0; transition: opacity .2s; }
+#bar:hover, #bar:focus-within, body.mouse #bar { opacity: 1; }
+#bar button { font: 500 13px var(--f-body); color: var(--ink); background: var(--paper); border: 1px solid var(--ink2); padding: 7px 11px; cursor: pointer; }
+#bar button:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+#notes {
+  position: fixed; left: 0; right: 0; bottom: 0; max-height: 38vh; overflow: auto;
+  padding: 16px max(16px, env(safe-area-inset-right, 0px)) calc(52px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+  background: var(--paper); border-top: 3px solid var(--ink); font-size: 18px; line-height: 1.5;
+}
+#notes .who { font-weight: 700; color: var(--red); margin-right: 8px; }
+.slide .notes { display: none; }
+
+/* ---------- impressão: um slide por página ---------- */
+@page { size: 1280px 720px; margin: 0; }
+@media print {
+  html, body { height: auto; overflow: visible; background: var(--paper); }
+  #stage { position: static; transform: none !important; width: auto; height: auto; }
+  .slide, .slide[hidden] { display: block !important; position: relative; width: 1280px; height: 720px; break-after: page; }
+  #bar, #notes { display: none !important; }
+}
+</style>
+</head>
+<body>
+
+<!-- definições compartilhadas pelos diagramas -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill: var(--ink)"/></marker>
+    <marker id="a-ink2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill: var(--ink2)"/></marker>
+    <marker id="a-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill: var(--red)"/></marker>
+    <marker id="a-teal" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill: var(--teal)"/></marker>
+    <pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="8" height="8" style="fill: var(--paper)"/>
+      <line x1="0" y1="0" x2="0" y2="8" style="stroke: var(--ink2); stroke-width: 2"/>
+    </pattern>
+  </defs>
+</svg>
+
+<div id="stage">
+
+<!-- 1 · CAPA -->
+<section class="slide">
+  <div class="rh"><span>Seminários · O ecossistema NoSQL</span><span></span></div>
+  <div class="cover">
+    <div>
+      <p class="meta">Banco de dados chave-valor e de documentos</p>
+      <h1>Amazon DynamoDB</h1>
+      <div class="team">
+        <p>Grupo</p>
+        <ul>
+          <li>Danilo</li>
+          <li>Pedro Mariano dos Santos</li>
+          <li>Rodrigo Rodriguez Tato Gama da Silva</li>
+        </ul>
+      </div>
+    </div>
+    <figure style="margin: 0; padding-top: 38px;">
+<pre class="wire">{
+  <span class="k">"cliente_id"</span>:  { <span class="t">"S"</span>: "ana" },
+  <span class="k">"data_pedido"</span>: { <span class="t">"S"</span>: "2026-12-01" },
+  <span class="k">"total"</span>:       { <span class="t">"N"</span>: "1200.00" },
+  <span class="k">"status"</span>:      { <span class="t">"S"</span>: "pendente" },
+  <span class="k">"cupom"</span>:       { <span class="t">"S"</span>: "NATAL10" }
+}</pre>
+      <figcaption style="margin-top: 10px;"><b>Fig. 1.</b> Um item como a API do DynamoDB o recebe: cada valor leva o próprio tipo (S = string, N = number).</figcaption>
+    </figure>
+  </div>
+  <p class="toc">Origem · Modelo de dados · Arquitetura · CAP · Casos de uso · MongoDB · Demonstração</p>
+  <div class="ft"><span>Amazon DynamoDB</span><span>01 / 13</span></div>
+  <div class="notes"><p><span class="who">Apresentador A</span>Apresentar o grupo e o roteiro. O item à direita vem da nossa demo e vai reaparecer: <code>cliente_id</code> e <code>data_pedido</code> formam a chave; <code>cupom</code> é um atributo que só esse pedido tem.</p></div>
+</section>
+
+<!-- 2 · ORIGEM -->
+<section class="slide" hidden>
+  <div class="rh"><span>Amazon DynamoDB</span><span>Origem e contexto</span></div>
+  <div class="plate">
+    <h2>Nasceu de um problema de escala da própria Amazon</h2>
+    <figure>
+      <svg viewBox="0 0 1152 300" role="img" aria-label="Linha do tempo em escala de 2004 a 2022">
+        <!-- eixo e marcas anuais -->
+        <path d="M40,150 H1112" class="s-ink"/>
+        <g class="s-ink2">
+          <path d="M99.6,146 V154 M159.1,146 V154 M278.2,146 V154 M337.8,146 V154 M397.3,146 V154 M456.9,146 V154 M576,146 V154 M635.6,146 V154 M695.1,146 V154 M754.7,146 V154 M814.2,146 V154 M873.8,146 V154 M933.3,146 V154 M992.9,146 V154 M1052.4,146 V154"/>
+        </g>
+        <!-- eras -->
+        <path d="M218.7,150 H516.4" style="stroke: var(--ink2); stroke-width: 7"/>
+        <path d="M516.4,150 H1112" style="stroke: var(--teal); stroke-width: 7"/>
+        <text x="367.5" y="137" text-anchor="middle" class="t-m">Dynamo · uso interno</text>
+        <text x="814" y="137" text-anchor="middle" class="t-m" style="fill: var(--teal)">DynamoDB · serviço da AWS</text>
+
+        <!-- 2004 (abaixo) -->
+        <path d="M40,150 V196" class="s-ink"/>
+        <circle cx="40" cy="150" r="6" style="fill: var(--ink)"/>
+        <text x="40" y="228" class="t-yr">2004</text>
+        <text x="40" y="254" class="t">A Amazon roda Oracle com cluster e replicação</text>
+        <text x="40" y="276" class="t">e não alcança a disponibilidade e a escala</text>
+        <text x="40" y="298" class="t">de que precisa.</text>
+
+        <!-- 2007 (acima) -->
+        <path d="M218.7,150 V104" class="s-ink"/>
+        <circle cx="218.7" cy="150" r="6" style="fill: var(--ink)"/>
+        <text x="218.7" y="40" class="t-yr">2007</text>
+        <text x="218.7" y="66" class="t">Paper do Dynamo (ACM SOSP): chave-valor</text>
+        <text x="218.7" y="88" class="t">interno, feito para o carrinho de compras.</text>
+
+        <!-- 2012 (abaixo) -->
+        <path d="M516.4,150 V196" class="s-red"/>
+        <circle cx="516.4" cy="150" r="7" class="f-red"/>
+        <text x="516.4" y="228" class="t-yr" style="fill: var(--red)">2012</text>
+        <text x="516.4" y="254" class="t">18 de janeiro: lançamento do DynamoDB</text>
+        <text x="516.4" y="276" class="t">como serviço gerenciado da AWS.</text>
+
+        <!-- 2022 (acima) -->
+        <path d="M1112,150 V104" class="s-ink"/>
+        <circle cx="1112" cy="150" r="6" style="fill: var(--ink)"/>
+        <text x="1112" y="40" text-anchor="end" class="t-yr">2022</text>
+        <text x="1112" y="66" text-anchor="end" class="t">Paper na USENIX ATC descreve</text>
+        <text x="1112" y="88" text-anchor="end" class="t">a arquitetura atual do serviço.</text>
+      </svg>
+      <figcaption><b>Fig. 2.</b> Linha do tempo em escala: 3 anos até o paper do Dynamo, mais 5 até o serviço público.</figcaption>
+    </figure>
+    <div class="findings">
+      <p><b>~70%</b> das operações eram leitura por chave primária, devolvendo uma única linha. Quase nada precisava de JOIN.</p>
+      <p><b>Dynamo ≠ DynamoDB.</b> O serviço herdou o nome do Dynamo, mas pouco da sua arquitetura.</p>
+    </div>
+  </div>
+  <div class="ft"><span>Vogels, 2017 · Elhemali et al., 2022</span><span>02 / 13</span></div>
+  <div class="notes"><p><span class="who">Apresentador A</span>O que o SQL não resolvia: escalar horizontalmente e manter latência previsível em pico; o relacional escala principalmente para cima, com hardware maior. O Dynamo resolveu a escala, mas era single-tenant: cada equipe operava a sua instalação. O SimpleDB era gerenciado, mas limitado a 10 GB por tabela e com latência imprevisível. O DynamoDB junta a escala do Dynamo com a facilidade de um serviço gerenciado. Os 70% vêm do blog do Werner Vogels, CTO da Amazon.</p></div>
+</section>
+
+<!-- 3 · MODELO DE DADOS -->
+<section class="slide" hidden>
+  <div class="rh"><span>Amazon DynamoDB</span><span>Modelo de dados</span></div>
+  <div class="plate">
+    <h2>Só a chave primária é obrigatória; o resto do item é livre</h2>
+    <figure style="justify-content: flex-start; gap: 10px;">
+      <table class="tab">
+        <thead><tr>
+          <th></th>
+          <th>cliente_id<small>partition key</small></th>
+          <th>data_pedido<small>sort key</small></th>
+          <th>demais atributos</th>
+        </tr></thead>
+        <tbody>
+          <tr><td class="coll" rowspan="3">item collection<br>"ana", ordenada<br>pela sort key</td><td class="k">ana</td><td class="k">2026-10-02</td><td class="attrs"><b>total</b> 150.90 · <b>status</b> entregue · <span class="opt"><b>itens</b> [livro, caneca]</span></td></tr>
+          <tr><td class="k">ana</td><td class="k">2026-11-15</td><td class="attrs"><b>total</b> 89.00 · <b>status</b> enviado</td></tr>
+          <tr><td class="k">ana</td><td class="k">2026-12-01</td><td class="attrs"><b>total</b> 1200.00 · <b>status</b> pendente · <span class="opt"><b>cupom</b> NATAL10</span></td></tr>
+          <tr><td class="gap"></td><td class="k">bruno</td><td class="k">2026-11-20</td><td class="attrs"><b>total</b> 45.50 · <b>status</b> entregue · <span class="opt"><b>endereco</b> {cidade, uf}</span></td></tr>
+          <tr><td class="gap"></td><td class="k">carla</td><td class="k">2026-12-02</td><td class="attrs"><b>total</b> 300.00 · <b>status</b> pendente</td></tr>
+        </tbody>
+      </table>
+      <p class="cap"><b>Tab. 1.</b> A tabela <code>Pedidos</code> da demo. Sublinhado pontilhado: atributos que só aquele item tem.</p>
+    </figure>
+    <div class="strip4">
+      <div><b>Chave</b>Simples (partition key) ou composta (partition + sort key)</div>
+      <div><b>Tipos</b>String, Number, Binary, Boolean, Null; List e Map até 32 níveis; Sets</div>
+      <div><b>Item</b>Até 400 KB</div>
+      <div><b>Índices</b>GSI: até 20, leitura só eventual. LSI: até 5, só na criação da tabela</div>
+    </div>
+  </div>
+  <div class="ft"><span>AWS Developer Guide: Core components, Data types</span><span>03 / 13</span></div>
+  <div class="notes"><p><span class="who">Apresentador A</span>Tabela, item e atributo equivalem mais ou menos a tabela, linha e coluna; a diferença é que só a chave é declarada na criação. Os três pedidos da Ana têm a mesma partition key: formam uma item collection, guardada junta e ordenada pela data. Não existe tipo data; usamos string ISO 8601, que ordena corretamente como texto.</p></div>
+</section>
+
+<!-- 4 · ARQUITETURA: HASH E PARTIÇÕES -->
+<section class="slide" hidden>
+  <div class="rh"><span>Amazon DynamoDB</span><span>Arquitetura e armazenamento</span></div>
+  <div class="plate">
+    <h2>Como um item encontra o seu lugar</h2>
+    <figure>
+      <svg viewBox="0 0 1152 370" role="img" aria-label="A requisição passa pelo request router, que consulta o metadata service; o hash da partition key cai na faixa da partição P2, que tem réplicas em três zonas de disponibilidade">
+        <!-- caminho da requisição -->
+        <rect x="60" y="20" width="150" height="46" class="f-paper s-ink"/>
+        <text x="135" y="49" text-anchor="middle" class="t-b">Aplicação</text>
+        <rect x="290" y="20" width="190" height="46" class="f-paper s-ink"/>
+        <text x="385" y="49" text-anchor="middle" class="t-b">Request router</text>
+        <rect x="580" y="20" width="230" height="46" class="f-panel s-ink2"/>
+        <text x="695" y="49" text-anchor="middle" class="t">Metadata service</text>
+        <path d="M210,43 H286" class="s-ink" marker-end="url(#a-ink)"/>
+        <path d="M484,43 H576" class="s-ink2 s-dash" marker-start="url(#a-ink2)" marker-end="url(#a-ink2)"/>
+        <text x="530" y="34" text-anchor="middle" class="t-m">onde fica?</text>
+        <path d="M385,66 V104 H640 V142" class="s-red" marker-end="url(#a-red)"/>
+        <text x="512" y="96" text-anchor="middle" class="t-mr">hash("ana")</text>
+
+        <!-- espaço de hash -->
+        <text x="60" y="140" class="t-m">espaço de hash da partition key</text>
+        <rect x="60" y="150" width="344" height="40" class="f-panel s-ink"/>
+        <rect x="404" y="150" width="344" height="40" class="f-red-soft s-red"/>
+        <rect x="748" y="150" width="344" height="40" class="f-panel s-ink"/>
+        <text x="232" y="177" text-anchor="middle" class="t-b">P1</text>
+        <text x="576" y="177" text-anchor="middle" class="t-red">P2</text>
+        <text x="920" y="177" text-anchor="middle" class="t-b">P3</text>
+        <text x="60" y="210" class="t-m">0x00</text>
+        <text x="404" y="210" text-anchor="middle" class="t-m">0x55</text>
+        <text x="748" y="210" text-anchor="middle" class="t-m">0xAA</text>
+        <text x="1092" y="210" text-anchor="end" class="t-m">0xFF</text>
+
+        <!-- réplicas de P2 em três AZs -->
+        <path d="M576,190 L330,266 M576,190 V266 M576,190 L822,266" class="s-ink2"/>
+        <rect x="230" y="270" width="200" height="86" class="f-paper s-ink"/>
+        <rect x="476" y="270" width="200" height="86" class="f-paper s-ink"/>
+        <rect x="722" y="270" width="200" height="86" class="f-paper s-ink"/>
+        <text x="242" y="290" class="t-m">AZ a</text><text x="488" y="290" class="t-m">AZ b</text><text x="734" y="290" class="t-m">AZ c</text>
+        <text x="330" y="318" text-anchor="middle" class="t-b">réplica de P2</text>
+        <text x="576" y="318" text-anchor="middle" class="t-b">réplica de P2</text>
+        <text x="822" y="318" text-anchor="middle" class="t-b">réplica de P2</text>
+        <text x="330" y="342" text-anchor="middle" class="t-2">SSD · log + B-tree</text>
+        <text x="576" y="342" text-anchor="middle" class="t-2">SSD · log + B-tree</text>
+        <text x="822" y="342" text-anchor="middle" class="t-2">SSD · log + B-tree</text>
+
+        <text x="60" y="290" class="t-b">Autoadmin</text>
+        <text x="60" y="314" class="t-2">monitora réplicas,</text>
+        <text x="60" y="334" class="t-2">troca as doentes,</text>
+        <text x="60" y="354" class="t-2">divide partições</text>
+
+        <text x="960" y="300" class="t-2">P1 e P3 têm</text>
+        <text x="960" y="320" class="t-2">suas próprias</text>
+        <text x="960" y="340" class="t-2">réplicas em 3 AZs</text>
+      </svg>
+      <figcaption><b>Fig. 3.</b> Cada partição guarda uma faixa contígua do espaço de hash e é replicada em três Availability Zones. Faixas e valores ilustrativos.</figcaption>
+    </figure>
+  </div>
+  <div class="ft"><span>AWS Developer Guide: Partitions · Elhemali et al., 2022, seção 3</span><span>04 / 13</span></div>
+  <div class="notes"><p><span class="who">Apresentador B</span>O valor da partition key passa por uma função hash interna, e o resultado diz em qual partição o item mora: cada partição cuida de uma faixa contígua do espaço de hash. O request router autentica a chamada e pergunta ao metadata service onde está aquela chave. A partição é guardada em SSD e replicada em três zonas de disponibilidade. Quando a tabela cresce em dados ou tráfego, o DynamoDB divide partições sozinho; o autoadmin é quem monitora, troca réplicas doentes e escala. Consequência prática: a partition key precisa ter muitos valores distintos. Uma chave como <code>status</code>, com três valores, concentraria o tráfego em poucas partições (hot partition); é a mesma preocupação da shard key no MongoDB.</p></div>
+</section>
+
+<!-- 5 · ARQUITETURA: REPLICAÇÃO -->
+<section class="slide" hidden>
+  <div class="rh"><span>Amazon DynamoDB</span><span>Arquitetura e armazenamento</span></div>
+  <div class="plate">
+    <h2>Dentro de uma partição: um líder, um log e um quórum</h2>
+    <figure style="display: grid; grid-template-columns: 1.35fr 1fr; gap: 44px; align-items: center;">
+      <svg viewBox="0 0 700 380" role="img" aria-label="O cliente envia a escrita ao líder, que grava L5 no log e replica; a réplica b confirma e o líder responde OK; a réplica c ainda não recebeu L5">
+        <rect x="0" y="40" width="120" height="50" class="f-paper s-ink"/>
+        <text x="60" y="71" text-anchor="middle" class="t-b">Cliente</text>
+
+        <!-- líder -->
+        <rect x="210" y="20" width="250" height="150" class="f-paper s-red"/>
+        <text x="226" y="48" class="t-red">Líder · AZ a</text>
+        <g>
+          <rect x="226" y="64" width="38" height="30" class="f-panel s-ink2"/><rect x="268" y="64" width="38" height="30" class="f-panel s-ink2"/>
+          <rect x="310" y="64" width="38" height="30" class="f-panel s-ink2"/><rect x="352" y="64" width="38" height="30" class="f-panel s-ink2"/>
+          <rect x="394" y="64" width="38" height="30" class="f-red"/>
+          <text x="245" y="84" text-anchor="middle" class="t-m">L1</text><text x="287" y="84" text-anchor="middle" class="t-m">L2</text>
+          <text x="329" y="84" text-anchor="middle" class="t-m">L3</text><text x="371" y="84" text-anchor="middle" class="t-m">L4</text>
+          <text x="413" y="84" text-anchor="middle" class="t-m" style="fill: var(--paper); font-weight: 600">L5</text>
+        </g>
+        <text x="226" y="116" class="t-2">write-ahead log</text>
+        <text x="226" y="150" class="t-2">+ B-tree com os itens</text>
+
+        <!-- réplica b -->
+        <rect x="530" y="20" width="170" height="110" class="f-paper s-ink"/>
+        <text x="544" y="46" class="t-b">Réplica · AZ b</text>
+        <rect x="544" y="62" width="26" height="26" class="f-panel s-ink2"/><rect x="574" y="62" width="26" height="26" class="f-panel s-ink2"/>
+        <rect x="604" y="62" width="26" height="26" class="f-panel s-ink2"/><rect x="634" y="62" width="26" height="26" class="f-panel s-ink2"/>
+        <rect x="664" y="62" width="26" height="26" class="f-red"/>
+        <text x="544" y="114" class="t-2">já tem L5</text>
+
+        <!-- réplica c -->
+        <rect x="530" y="250" width="170" height="110" class="f-paper s-ink2"/>
+        <text x="544" y="276" class="t-b">Réplica · AZ c</text>
+        <rect x="544" y="292" width="26" height="26" class="f-panel s-ink2"/><rect x="574" y="292" width="26" height="26" class="f-panel s-ink2"/>
+        <rect x="604" y="292" width="26" height="26" class="f-panel s-ink2"/><rect x="634" y="292" width="26" height="26" class="f-panel s-ink2"/>
+        <rect x="664" y="292" width="26" height="26" class="f-paper s-ink2 s-dash"/>
+        <text x="544" y="344" class="t-2">L5 a caminho</text>
+
+        <!-- setas -->
+        <path d="M120,60 H206" class="s-ink" marker-end="url(#a-ink)"/>
+        <text x="163" y="50" text-anchor="middle" class="t-mr">1 escrita</text>
+        <path d="M460,56 H526" class="s-red" marker-end="url(#a-red)"/>
+        <text x="493" y="46" text-anchor="middle" class="t-mr">2</text>
+        <path d="M526,110 H464" class="s-ink2 s-dash" marker-end="url(#a-ink2)"/>
+        <text x="493" y="128" text-anchor="middle" class="t-m">ack</text>
+        <path d="M400,170 L560,248" class="s-red s-dash" marker-end="url(#a-red)"/>
+        <text x="470" y="232" class="t-mr">2</text>
+        <path d="M210,150 H60 V94" class="s-teal" marker-end="url(#a-teal)"/>
+        <text x="72" y="140" class="t-mt">3 OK</text>
+        <text x="72" y="194" class="t-2">líder + réplica b</text>
+        <text x="72" y="214" class="t-2">= maioria (2 de 3)</text>
+      </svg>
+      <dl class="rows">
+        <dt>Escrita</dt><dd>só o líder aceita; grava no log, replica e confirma quando a maioria gravou</dd>
+        <dt>Leitura forte</dt><dd>só o líder responde</dd>
+        <dt>Leitura eventual</dt><dd>padrão; qualquer réplica responde e custa metade</dd>
+        <dt>Falha</dt><dd>nova eleição por Multi-Paxos; o novo líder espera o <i>lease</i> do antigo expirar</dd>
+      </dl>
+    </figure>
+    <p class="cap"><b>Fig. 4.</b> Caminho de uma escrita na partição P2. A réplica c ainda não recebeu L5: uma leitura eventual nela devolveria o valor antigo.</p>
+  </div>
+  <div class="ft"><span>Elhemali et al., 2022, seção 3 · AWS Developer Guide: Read consistency</span><span>05 / 13</span></div>
+  <div class="notes"><p><span class="who">Apresentador B</span>Este é o coração da arquitetura e a base do CAP. As réplicas de uma partição formam um grupo que elege um líder por Multi-Paxos. Só o líder aceita escrita e leitura forte. A escrita volta OK quando a maioria gravou o registro no log. A leitura eventual pode ser respondida por qualquer réplica, por isso às vezes vem com o valor antigo, como a réplica c no desenho; em troca custa metade. O lease impede que existam dois líderes ao mesmo tempo.</p></div>
+</section>
+
+<!-- 6 · SERVERLESS -->
+<section class="slide" hidden>
+  <div class="rh"><span>Amazon DynamoDB</span><span>Modelo serverless</span></div>
+  <div class="split">
+    <div class="lhs">
+      <h2>Não há servidor para administrar</h2>
+      <p class="synth">Nem versão para atualizar, nem janela de manutenção. Você só escolhe como pagar pela capacidade.</p>
+    </div>
+    <div class="rhs">
+      <dl class="rows">
+        <dt>On-demand</dt><dd>Recomendado pela AWS. Paga por requisição; sem tráfego, não paga throughput. Acompanha na hora até 2× o pico anterior.</dd>
+        <dt>Provisionado</dt><dd>Você fixa RCU e WCU por segundo, com auto scaling opcional. Mais barato para carga previsível; cobra mesmo sem uso.</dd>
+      </dl>
+      <svg viewBox="0 0 700 176" role="img" aria-label="Um item de 9 KB ocupa três blocos de 4 KB: leitura forte custa 3 RCU" style="margin-top: 26px;">
+        <text x="0" y="16" class="t-m">leitura forte de um item de 9 KB · 1 RCU = bloco de 4 KB</text>
+        <rect x="0" y="30" width="150" height="56" class="f-teal-soft s-teal"/>
+        <rect x="162" y="30" width="150" height="56" class="f-teal-soft s-teal"/>
+        <rect x="324" y="30" width="150" height="56" style="fill: url(#hatch)" class="s-teal"/>
+        <rect x="324" y="30" width="37.5" height="56" class="f-teal-soft s-teal"/>
+        <text x="75" y="64" text-anchor="middle" class="t-b">4 KB</text>
+        <text x="237" y="64" text-anchor="middle" class="t-b">4 KB</text>
+        <text x="342" y="64" text-anchor="middle" class="t-b">1</text>
+        <text x="324" y="106" class="t-m">1 KB usado + 3 KB arredondados</text>
+        <text x="500" y="68" class="t-big" style="fill: var(--teal)">= 3 RCU</text>
+        <text x="0" y="140" class="t">Leitura eventual do mesmo item: <tspan style="font-weight: 700">1,5 RCU</tspan> (metade).</text>
+        <text x="0" y="168" class="t">Escrita de 512 bytes: <tspan style="font-weight: 700">1 WCU</tspan> (bloco de 1 KB).</text>
+      </svg>
+      <p class="cap" style="margin-top: 10px;"><b>Fig. 5.</b> A cobrança arredonda o item para cima, em blocos de 4 KB na leitura e de 1 KB na escrita.</p>
+    </div>
+  </div>
+  <div class="ft"><span>AWS Developer Guide: Capacity modes</span><span>06 / 13</span></div>
+  <div class="notes"><p><span class="who">Apresentador B</span>Este é o foco que o professor pediu para o nosso grupo. A documentação diz que o DynamoDB não tem versões nem janela de manutenção. No on-demand, uma tabela nova parte de 4.000 unidades de escrita e 12.000 de leitura por segundo (WRU e RRU, as unidades do on-demand) e cresce sozinha. Detalhe: o console sugere on-demand, mas na API é preciso pedir <code>PAY_PER_REQUEST</code>, como no demo.py. RCU e WCU são as unidades de cobrança, sempre arredondadas para cima: um item de 9 KB ocupa três blocos de 4 KB, então uma leitura forte custa 3 RCU, e a eventual, metade.</p></div>
+</section>
+
+<!-- 7 · INTEGRAÇÃO AWS -->
+<section class="slide" hidden>
+  <div class="rh"><span>Amazon DynamoDB</span><span>Integração com a AWS</span></div>
+  <div class="plate">
+    <h2>Peça central de uma aplicação serverless</h2>
+    <figure style="justify-content: flex-start; gap: 10px;">
+      <svg viewBox="0 0 1152 210" role="img" aria-label="Caminho síncrono: usuário, API Gateway, Lambda, DynamoDB. Caminho assíncrono: DynamoDB, Streams, Lambda de gatilho, e-mail ao cliente">
+        <text x="0" y="14" class="t-m">síncrono · requisição e resposta</text>
+        <rect x="0" y="26" width="170" height="54" class="f-paper s-ink"/><text x="85" y="59" text-anchor="middle" class="t-b">Usuário</text>
+        <rect x="250" y="26" width="190" height="54" class="f-paper s-ink"/><text x="345" y="59" text-anchor="middle" class="t-b">API Gateway</text>
+        <rect x="520" y="26" width="170" height="54" class="f-paper s-ink"/><text x="605" y="59" text-anchor="middle" class="t-b">Lambda</text>
+        <rect x="770" y="26" width="220" height="54" class="f-red-soft s-red"/><text x="880" y="59" text-anchor="middle" class="t-red">DynamoDB</text>
+        <path d="M170,53 H246 M440,53 H516 M690,53 H766" class="s-ink" marker-end="url(#a-ink)"/>
+
+        <text x="0" y="160" class="t-m" style="fill: var(--teal)">assíncrono · cada mudança</text>
+        <text x="0" y="178" class="t-m" style="fill: var(--teal)">vira um evento</text>
+        <rect x="770" y="140" width="220" height="54" class="f-paper s-teal"/><text x="880" y="173" text-anchor="middle" class="t-teal">DynamoDB Streams</text>
+        <rect x="520" y="140" width="170" height="54" class="f-paper s-teal"/><text x="605" y="173" text-anchor="middle" class="t-teal">Lambda (gatilho)</text>
+        <rect x="250" y="140" width="190" height="54" class="f-paper s-ink2"/><text x="345" y="173" text-anchor="middle" class="t">E-mail ao cliente</text>
+        <path d="M880,80 V136" class="s-teal" marker-end="url(#a-teal)"/>
+        <path d="M770,167 H694 M520,167 H444" class="s-teal" marker-end="url(#a-teal)"/>
+      </svg>
+      <p class="cap"><b>Fig. 6.</b> Um pedido gravado gera um evento no Stream, que dispara outra Lambda. É o equivalente serverless de um trigger.</p>
+    </figure>
+    <dl class="rows" style="grid-template-columns: auto 1fr auto 1fr; column-gap: 0;">
+      <dt>Global tables</dt><dd style="padding-right: 36px;">mesma tabela em várias regiões, todas aceitando escrita</dd>
+      <dt>DAX</dt><dd>cache em memória, até 10× mais rápido</dd>
+      <dt>TTL</dt><dd style="padding-right: 36px;">apaga itens expirados sem gastar escrita</dd>
+      <dt>Transações</dt><dd>ACID, até 100 itens e 4 MB, na região</dd>
+      <dt>S3 · Redshift</dt><dd style="padding-right: 36px;">exportação e integração zero-ETL</dd>
+      <dt>IAM</dt><dd>permissão por tabela e até por item</dd>
+    </dl>
+  </div>
+  <div class="ft"><span>AWS Developer Guide: Introduction, Streams, TTL, Transactions</span><span>07 / 13</span></div>
+  <div class="notes"><p><span class="who">Apresentador C</span>Nenhuma etapa tem servidor para administrar: o API Gateway recebe a chamada, a Lambda roda o código e o DynamoDB guarda o dado. O Streams registra cada alteração por 24 horas e pode disparar outra Lambda. A SLA de uma tabela comum é 99,99%; a de global tables, 99,999%.</p></div>
+</section>
+
+<!-- 8 · CAP -->
+<section class="slide" hidden>
+  <div class="rh"><span>Amazon DynamoDB</span><span>Teorema CAP</span></div>
+  <div class="plate">
+    <h2>Nem AP nem CP fixo: depende da operação escolhida</h2>
+    <p style="font-size: 20px; line-height: 1.45; max-width: 72ch;">Durante uma partição de rede (P), cada operação precisa escolher entre responder mesmo assim (A) ou só responder com o dado mais recente (C).</p>
+    <figure>
+      <svg viewBox="0 0 1152 250" role="img" aria-label="Eixo de AP a CP com as operações do DynamoDB posicionadas">
+        <text x="40" y="133" class="t-big" style="fill: var(--teal)">AP</text>
+        <text x="1112" y="133" text-anchor="end" class="t-big" style="fill: var(--red)">CP</text>
+        <path d="M110,124 H576" class="s-teal" style="stroke-width: 3"/>
+        <path d="M576,124 H1042" class="s-red" style="stroke-width: 3"/>
+        <g class="s-ink2">
+          <path d="M156.6,120 V128 M203.2,120 V128 M249.8,120 V128 M296.4,120 V128 M343,120 V128 M389.6,120 V128 M436.2,120 V128 M482.8,120 V128 M529.4,120 V128 M622.6,120 V128 M669.2,120 V128 M715.8,120 V128 M762.4,120 V128 M809,120 V128 M855.6,120 V128 M902.2,120 V128 M948.8,120 V128 M995.4,120 V128"/>
+        </g>
+
+        <!-- acima -->
+        <path d="M150,124 V96" class="s-ink2 s-dash" style="stroke-width: 2.4"/>
+        <text x="150" y="64" text-anchor="middle" class="t-b" style="fill: var(--ink2)">Dynamo 2007</text>
+        <text x="150" y="86" text-anchor="middle" class="t-2">sempre aceita escrita</text>
+        <path d="M450,124 V96" class="s-teal"/>
+        <text x="450" y="64" text-anchor="middle" class="t-teal">Leitura eventual</text>
+        <text x="450" y="86" text-anchor="middle" class="t-2">padrão; qualquer réplica</text>
+        <path d="M800,124 V96" class="s-red"/>
+        <text x="800" y="64" text-anchor="middle" class="t-red">ConsistentRead</text>
+        <text x="800" y="86" text-anchor="middle" class="t-2">só o líder responde</text>
+
+        <!-- abaixo -->
+        <path d="M300,124 V152" class="s-teal"/>
+        <text x="300" y="176" text-anchor="middle" class="t-teal">Global table MREC</text>
+        <text x="300" y="198" text-anchor="middle" class="t-2">assíncrona; last writer wins</text>
+        <path d="M800,124 V152" class="s-red"/>
+        <text x="800" y="176" text-anchor="middle" class="t-red">Escrita na região</text>
+        <text x="800" y="198" text-anchor="middle" class="t-2">exige líder e maioria</text>
+        <path d="M1000,124 V152" class="s-red"/>
+        <text x="1000" y="176" text-anchor="middle" class="t-red">Global table MRSC</text>
+        <text x="1000" y="198" text-anchor="middle" class="t-2">confirma após outra região</text>
+
+        <text x="110" y="240" class="t-2" style="fill: var(--teal)">responde mesmo isolada das outras réplicas</text>
+        <text x="1042" y="240" text-anchor="end" class="t-2" style="fill: var(--red)">recusa se não alcançar líder ou maioria</text>
+      </svg>
+      <figcaption><b>Fig. 7.</b> Operações do DynamoDB num eixo entre disponibilidade e consistência.<br>* Análise do grupo: a documentação da AWS não classifica o DynamoDB no CAP; as posições vêm da arquitetura (paper de 2022) e dos guias de consistência e de global tables.</figcaption>
+    </figure>
+  </div>
+  <div class="ft"><span>Elhemali et al., 2022 · AWS Developer Guide: Global tables</span><span>08 / 13</span></div>
+  <div class="notes"><p><span class="who">Apresentador C</span>O Dynamo original era um AP clássico. No DynamoDB, a escrita depende do líder e da maioria: numa partição de rede, o lado sem maioria recusa a escrita, comportamento CP. A leitura padrão é eventual e qualquer réplica responde, o que favorece A. Entre regiões, o usuário escolhe na criação: MREC replica de forma assíncrona e resolve conflito por "last writer wins" (AP); MRSC usa exatamente três regiões (três réplicas, ou duas mais uma "witness") e só confirma a escrita depois que ela chegou a outra região (CP). Fechamento: a escrita dentro da região é sempre CP; a leitura padrão e as global tables MREC privilegiam disponibilidade; ConsistentRead e MRSC dão consistência forte, pagando em latência e custo.</p></div>
+</section>
+
+<!-- 9 · CASOS DE USO -->
+<section class="slide" hidden>
+  <div class="rh"><span>Amazon DynamoDB</span><span>Casos de uso</span></div>
+  <div class="split" style="grid-template-columns: 30% 1fr; gap: 48px;">
+    <div class="lhs">
+      <h2>Brilha no acesso por chave e sofre com consulta livre</h2>
+      <p class="synth">A AWS recomenda não modelar a tabela sem antes conhecer as perguntas que o sistema vai fazer.</p>
+    </div>
+    <div class="rhs">
+      <table class="tab">
+        <thead><tr><th>Padrão de acesso</th><th style="width: 15%;">DynamoDB</th><th style="width: 30%;">Melhor alternativa</th></tr></thead>
+        <tbody>
+          <tr><td>Carrinho ou sessão pelo id do usuário</td><td class="verdict ok">ótimo</td><td>—</td></tr>
+          <tr><td>Pedidos de um cliente, por data</td><td class="verdict ok">ótimo</td><td>—</td></tr>
+          <tr><td>Tráfego com picos imprevisíveis</td><td class="verdict ok">ótimo</td><td>—</td></tr>
+          <tr><td>Escrita ativa em várias regiões</td><td class="verdict ok">ótimo</td><td>—</td></tr>
+          <tr><td>Relatório ad hoc por qualquer coluna</td><td class="verdict no">ruim</td><td>relacional, data warehouse</td></tr>
+          <tr><td>Consultas que dependem de JOIN</td><td class="verdict no">ruim</td><td>relacional</td></tr>
+          <tr><td>Busca por texto livre</td><td class="verdict no">ruim</td><td>OpenSearch, Elasticsearch</td></tr>
+          <tr><td>Arquivos maiores que 400 KB</td><td class="verdict no">ruim</td><td>S3, com a chave no item</td></tr>
+        </tbody>
+      </table>
+      <p class="cap" style="margin-top: 10px;"><b>Tab. 2.</b> Também pesa contra: o DynamoDB só existe na AWS.</p>
+    </div>
+  </div>
+  <div class="ft"><span>AWS Developer Guide: SQL to NoSQL, NoSQL design</span><span>09 / 13</span></div>
+  <div class="notes"><p><span class="who">Apresentador C</span>Regra prática: o DynamoDB é ótimo quando as perguntas da aplicação são conhecidas de antemão e todas partem de uma chave. A própria AWS lista consultas ad hoc, data warehouse e OLAP como cargas do relacional. Se amanhã surgir uma consulta por um campo novo, é preciso criar um GSI ou fazer scan. É essa diferença que leva à comparação com o MongoDB.</p></div>
+</section>
+
+<!-- 10 · MONGODB -->
+<section class="slide" hidden>
+  <div class="rh"><span>Amazon DynamoDB</span><span>Comparação com o MongoDB</span></div>
+  <div class="plate">
+    <h2>Os dois guardam documentos; muda a forma de consultar</h2>
+    <figure style="justify-content: flex-start; gap: 10px;">
+      <table class="tab cmp">
+        <thead><tr><th></th><th>DynamoDB</th><th>MongoDB</th></tr></thead>
+        <tbody>
+          <tr><td>Consulta</td><td>pela chave (get, query); outro campo exige GSI ou scan</td><td>ad hoc em qualquer campo; aggregation pipeline</td></tr>
+          <tr><td>JOIN</td><td>não existe</td><td><code>$lookup</code>, com limitações</td></tr>
+          <tr><td>Modelagem</td><td>começa pelos padrões de acesso</td><td>começa pelos dados; ajustável depois</td></tr>
+          <tr><td>Tamanho</td><td>400 KB por item</td><td>16 MB por documento</td></tr>
+          <tr><td>Escala</td><td>partições automáticas e invisíveis</td><td>sharding configurado, com escolha da shard key</td></tr>
+          <tr><td>Replicação</td><td>líder por partição, 3 AZs</td><td>replica set: um primário e secundários</td></tr>
+          <tr><td>Transações</td><td>ACID, até 100 itens e 4 MB</td><td>ACID multi-documento</td></tr>
+          <tr><td>Operação</td><td>serverless e só na AWS</td><td>servidor próprio, qualquer nuvem ou Atlas</td></tr>
+        </tbody>
+      </table>
+      <p class="cap"><b>Tab. 3.</b> Dados do MongoDB: MongoDB Manual (limits, <code>$lookup</code>, sharding, replication, transactions).</p>
+    </figure>
+    <p style="font: italic 400 26px/1.35 var(--f-display); padding-top: 4px;">O MongoDB é flexível para consultar; o DynamoDB é previsível para escalar.</p>
+  </div>
+  <div class="ft"><span>AWS Developer Guide · MongoDB Manual</span><span>10 / 13</span></div>
+  <div class="notes"><p><span class="who">Apresentador D</span>Os dois aceitam documentos JSON sem esquema fixo; a diferença não está no formato. No MongoDB você grava primeiro e decide as consultas depois, criando índices em qualquer campo. No DynamoDB você decide as consultas antes e modela a chave para elas; em troca, a latência fica estável em qualquer tamanho e não há nada para operar. Os dois usam replicação com líder eleito.</p></div>
+</section>
+
+<!-- 11 · DEMO -->
+<section class="slide" hidden>
+  <div class="rh"><span>Amazon DynamoDB</span><span>Demonstração</span></div>
+  <div class="plate">
+    <h2>Demo: query lê uma partição, scan lê a tabela inteira</h2>
+    <figure style="justify-content: flex-start; gap: 12px;">
+      <div class="demo">
+        <div>
+          <h3>Com a chave</h3>
+<pre class="code"><span class="c"># pedidos da Ana em novembro</span>
+tabela.<span class="k">query</span>(
+  KeyConditionExpression=
+    Key("cliente_id").eq("ana")
+    &amp; Key("data_pedido")
+        .begins_with("2026-11"))</pre>
+          <div class="cells"><span>ana·10</span><span class="read-t ret">ana·11</span><span>ana·12</span><span>bruno</span><span>carla</span></div>
+          <p class="tally t">lidos 1 · devolvidos 1</p>
+        </div>
+        <div>
+          <h3>Sem a chave</h3>
+<pre class="code scan"><span class="c"># pedidos pendentes de todos</span>
+tabela.<span class="k">scan</span>(
+  FilterExpression=
+    Attr("status").eq("pendente"))</pre>
+          <div class="cells"><span class="read-r">ana·10</span><span class="read-r">ana·11</span><span class="read-r ret">ana·12</span><span class="read-r">bruno</span><span class="read-r ret">carla</span></div>
+          <p class="tally r">lidos 5 · devolvidos 2</p>
+        </div>
+      </div>
+      <p class="cap"><b>Fig. 8.</b> Itens da tabela <code>Pedidos</code>; preenchido = lido (e cobrado), contorno grosso = devolvido. Contagens da saída real do <code>demo.py</code>.</p>
+    </figure>
+    <div class="cmd"><code>docker run -d -p 8000:8000 amazon/dynamodb-local</code><code>python demo.py</code></div>
+  </div>
+  <div class="ft"><span>demo.py · DynamoDB Local</span><span>11 / 13</span></div>
+  <div class="notes"><p><span class="who">Apresentador D</span>Trocar para o terminal e rodar <code>python demo.py</code>, com Enter a cada etapa. No scan, ler em voz alta "itens lidos 5, devolvidos 2": o filtro é aplicado depois da leitura, e a cobrança é por tudo que foi lido. No MongoDB, um find por status com índice resolveria. Mostrar também a etapa de PartiQL: parece SQL, mas sem a partition key no WHERE vira scan. Se o tempo apertar, passe direto pelas etapas 6 (update) e 8 (delete). Se o Docker falhar, este slide já mostra o resultado do query e do scan.</p></div>
+</section>
+
+<!-- 12 · EMPRESAS -->
+<section class="slide" hidden>
+  <div class="rh"><span>Amazon DynamoDB</span><span>Uso em produção</span></div>
+  <div class="plate" style="gap: 22px;">
+    <h2>Quem usa, e em que escala</h2>
+    <div class="headline">
+      <div class="n">89,2 mi <small>req/s</small></div>
+      <p>Pico do DynamoDB no <b>Prime Day 2021</b>, um evento de 66 horas, segundo o paper da AWS (Elhemali et al., 2022).</p>
+    </div>
+    <table class="tab">
+      <tbody>
+        <tr><td style="width: 22%; font-weight: 700;">Disney+</td><td>watchlists, marcadores e recomendações: bilhões de ações de clientes por dia</td></tr>
+        <tr><td style="font-weight: 700;">Zoom</td><td>de 10 para 300 milhões de participantes diários em 2020, com global tables e on-demand</td></tr>
+        <tr><td style="font-weight: 700;">Lyft</td><td>rastreamento de corridas com coordenadas GPS</td></tr>
+        <tr><td style="font-weight: 700;">Amazon Ads</td><td>migrou de centenas de instâncias HBase para global tables</td></tr>
+      </tbody>
+    </table>
+    <p class="cap"><b>Tab. 4.</b> Casos da página oficial de clientes do DynamoDB, que também lista Airbnb, Snap, Tinder, Nike, Capital One e Mercado Libre.</p>
+  </div>
+  <div class="ft"><span>aws.amazon.com/dynamodb/customers</span><span>12 / 13</span></div>
+  <div class="notes"><p><span class="who">Apresentador A</span>O número do Prime Day aparece no resumo do paper da AWS. Os casos de clientes vêm da página oficial. Fechar com a ideia central: o DynamoDB troca flexibilidade de consulta por escala previsível e zero operação.</p></div>
+</section>
+
+<!-- 13 · REFERÊNCIAS -->
+<section class="slide" hidden>
+  <div class="rh"><span>Amazon DynamoDB</span><span>Referências</span></div>
+  <div class="split" style="grid-template-columns: 28% 1fr;">
+    <div class="lhs">
+      <h2>Referências</h2>
+      <p class="synth">Perguntas?</p>
+    </div>
+    <div class="rhs">
+      <ol class="refs">
+        <li><span>AWS. <i>Amazon DynamoDB Developer Guide</i>: Introduction, Core components, Partitions, Read consistency, Capacity modes, Global tables, Streams, PartiQL, DynamoDB Local.<span class="url">docs.aws.amazon.com/amazondynamodb/latest/developerguide/</span></span></li>
+        <li><span>Elhemali, M. et al. <i>Amazon DynamoDB: A Scalable, Predictably Performant, and Fully Managed NoSQL Database Service</i>. USENIX ATC, 2022.<span class="url">usenix.org/conference/atc22/presentation/elhemali</span></span></li>
+        <li><span>DeCandia, G. et al. <i>Dynamo: Amazon's Highly Available Key-value Store</i>. ACM SOSP, 2007.</span></li>
+        <li><span>Vogels, W. <i>A Decade of Dynamo</i>. All Things Distributed, 2017.<span class="url">allthingsdistributed.com/2017/10/a-decade-of-dynamo.html</span></span></li>
+        <li><span>AWS. <i>Amazon DynamoDB customers</i>.<span class="url">aws.amazon.com/dynamodb/customers/</span></span></li>
+        <li><span>MongoDB. <i>MongoDB Manual</i>.<span class="url">mongodb.com/docs/manual/</span></span></li>
+      </ol>
+    </div>
+  </div>
+  <div class="ft"><span>Amazon DynamoDB</span><span>13 / 13</span></div>
+  <div class="notes"><p><span class="who">Todos</span>Abrir para perguntas.</p></div>
+</section>
+
+</div>
+
+<div id="notes" hidden></div>
+<div id="bar">
+  <button type="button" id="b-prev" aria-label="Slide anterior">←</button>
+  <button type="button" id="b-next" aria-label="Próximo slide">→</button>
+  <button type="button" id="b-notes" title="Notas (N)">Notas</button>
+  <button type="button" id="b-full" title="Tela cheia (F)">Tela cheia</button>
+</div>
+
+<script>
+(() => {
+  const stage = document.getElementById('stage');
+  const slides = [...stage.querySelectorAll('.slide')];
+  const notes = document.getElementById('notes');
+  let cur = 0;
+
+  function fit() {
+    const s = Math.min(window.innerWidth / 1280, window.innerHeight / 720);
+    stage.style.transform = `translate(-50%, -50%) scale(${s})`;
+  }
+  function show(n) {
+    cur = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach((el, i) => { el.hidden = i !== cur; });
+    const src = slides[cur].querySelector('.notes');
+    notes.innerHTML = src ? src.innerHTML : '';
+    if (location.hash !== '#' + (cur + 1)) history.replaceState(null, '', '#' + (cur + 1));
+  }
+  function fromHash() {
+    const n = parseInt(location.hash.slice(1), 10);
+    show(Number.isFinite(n) ? n - 1 : 0);
+  }
+  function toggleFull() {
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    else document.documentElement.requestFullscreen?.().catch(() => {});
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    switch (e.key) {
+      case 'ArrowRight': case 'PageDown': case ' ': case 'Enter': show(cur + 1); break;
+      case 'ArrowLeft': case 'PageUp': case 'Backspace': show(cur - 1); break;
+      case 'Home': show(0); break;
+      case 'End': show(slides.length - 1); break;
+      case 'n': case 'N': notes.hidden = !notes.hidden; break;
+      case 'f': case 'F': toggleFull(); break;
+      default: return;
+    }
+    e.preventDefault();
+  });
+  document.getElementById('b-prev').onclick = () => show(cur - 1);
+  document.getElementById('b-next').onclick = () => show(cur + 1);
+  document.getElementById('b-notes').onclick = () => { notes.hidden = !notes.hidden; };
+  document.getElementById('b-full').onclick = toggleFull;
+
+  let idle;
+  document.addEventListener('mousemove', () => {
+    document.body.classList.add('mouse');
+    clearTimeout(idle);
+    idle = setTimeout(() => document.body.classList.remove('mouse'), 2000);
+  });
+
+  window.addEventListener('resize', fit);
+  window.addEventListener('hashchange', fromHash);
+  fit();
+  fromHash();
+})();
+</script>
+</body>
+</html>

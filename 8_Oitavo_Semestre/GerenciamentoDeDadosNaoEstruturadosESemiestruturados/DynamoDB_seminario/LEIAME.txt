@@ -1,0 +1,17 @@
+Demo DynamoDB - como rodar
+
+1. Subir o container (precisa do Docker):
+     docker compose up -d
+   (ou: docker run -d --name dynamodb-local -p 8000:8000 amazon/dynamodb-local)
+
+2. Instalar a biblioteca Python:
+     pip install boto3
+
+3. Rodar a demo (Enter avança cada etapa):
+     python demo.py
+   Sem pausas: python demo.py --direto
+
+4. Slides: abrir slides.html no navegador.
+   Setas navegam, N mostra as notas do apresentador, F tela cheia.
+
+Parar o container: docker compose down

@@ -1,0 +1,738 @@
+% P2 de Banco de Dados NoSQL (MongoDB)
+% Gerenciamento de Dados Não Estruturados e Semiestruturados
+% Universidade Tecnológica Federal do Paraná (UTFPR)
+
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[brazil]{babel}
+\usepackage{geometry}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{xcolor}
+\usepackage{textcomp}
+\usepackage{listings}
+\usepackage{hyperref}
+\usepackage{microtype}
+
+\geometry{margin=2cm}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.55em}
+\setlength{\emergencystretch}{2em}
+
+\definecolor{codebg}{RGB}{245,245,245}
+\definecolor{codeframe}{RGB}{190,190,190}
+\definecolor{keyword}{RGB}{0,85,170}
+\definecolor{comment}{RGB}{90,130,90}
+\definecolor{string}{RGB}{170,50,50}
+\definecolor{resultbg}{RGB}{240,246,240}
+\definecolor{resultframe}{RGB}{90,150,90}
+
+\lstdefinelanguage{MongoShell}{
+  keywords={db, use, true, false, null},
+  sensitive=true,
+  morecomment=[l]{//},
+  morestring=[b]",
+  morestring=[b]',
+}
+
+\lstset{
+  language=MongoShell,
+  basicstyle=\ttfamily\small,
+  keywordstyle=\color{keyword}\bfseries,
+  commentstyle=\color{comment}\itshape,
+  stringstyle=\color{string},
+  backgroundcolor=\color{codebg},
+  frame=single,
+  rulecolor=\color{codeframe},
+  breaklines=true,
+  breakatwhitespace=false,
+  columns=fullflexible,
+  showstringspaces=false,
+  upquote=true,
+  tabsize=2,
+  numbers=left,
+  numberstyle=\tiny\color{gray},
+  numbersep=7pt,
+  framexleftmargin=12pt,
+  xleftmargin=12pt
+}
+
+% Estilo para a saída retornada pelo banco
+\lstdefinestyle{resultado}{
+  basicstyle=\ttfamily\footnotesize,
+  keywordstyle=,
+  stringstyle=\color{string},
+  backgroundcolor=\color{resultbg},
+  frame=leftline,
+  framerule=2pt,
+  rulecolor=\color{resultframe},
+  numbers=none,
+  framexleftmargin=6pt,
+  xleftmargin=12pt
+}
+
+\lstnewenvironment{resultado}{\lstset{style=resultado}}{}
+
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\small P2 -- Banco de Dados NoSQL (MongoDB)}
+\rhead{\small UTFPR}
+\cfoot{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+\title{\textbf{Avaliação Prática -- GD47CP (MongoDB)}}
+\author{Aluno: Pedro Mariano dos Santos\\
+Professor: Ives Rene Venturini Pola}
+\date{}
+
+\newcommand{\questao}[2]{%
+  \subsection*{Questão #1 (#2)}
+}
+
+\newcommand{\itemquestao}[2]{%
+  \textbf{#1) (#2)}
+}
+
+\newcommand{\saida}{\textbf{Resultado no banco:}}
+
+\begin{document}
+
+\maketitle
+
+\begin{center}
+\textit{Gerenciamento de Dados Não Estruturados e Semiestruturados}\\
+\textit{Universidade Tecnológica Federal do Paraná}
+\end{center}
+
+\questao{1}{1,0 ponto}
+
+\itemquestao{a}{0,5} Liste todos os produtos da categoria \texttt{"perifericos"} cujo
+\texttt{preco} seja maior ou igual a 100. Retorne somente os campos \texttt{nome} e
+\texttt{preco}, ocultando o campo \texttt{\_id}.
+
+\begin{lstlisting}
+db.produtos.find(
+  { categoria: "perifericos", preco: { $gte: 100 } },
+  { _id: 0, nome: 1, preco: 1 }
+);
+\end{lstlisting}
+
+\saida
+\begin{resultado}
+[
+  {
+    nome: 'Teclado Mecânico RGB Pro',
+    preco: NumberInt('450')
+  },
+  {
+    nome: 'Mouse Gamer Sem Fio',
+    preco: NumberInt('180')
+  }
+]
+\end{resultado}
+
+\itemquestao{b}{0,5} Retorne a contagem exata de quantos documentos na coleção
+\texttt{pedidos} possuem \texttt{status} diferente de \texttt{"cancelado"}.
+
+\begin{lstlisting}
+db.pedidos.countDocuments(
+  { status: { $ne: "cancelado" } }
+);
+\end{lstlisting}
+
+\saida
+\begin{resultado}
+NumberInt('4')
+\end{resultado}
+
+\questao{2}{1,5 ponto}
+
+\itemquestao{a}{0,5} Em uma única operação \texttt{updateOne} sobre o produto
+\texttt{"prod\_1"}, incremente o campo \texttt{estoque} em 10 unidades e tente adicionar a tag
+\texttt{"mecanico"} ao array \texttt{tags}, garantindo que não haja duplicação.
+
+\begin{lstlisting}
+db.produtos.updateOne(
+  { _id: "prod_1" },
+  {
+    $inc: { estoque: 10 },
+    $addToSet: { tags: "mecanico" }
+  }
+);
+\end{lstlisting}
+
+\saida
+\begin{resultado}
+{
+  acknowledged: true,
+  insertedId: null,
+  matchedCount: NumberInt('1'),
+  modifiedCount: NumberInt('1'),
+  upsertedCount: NumberInt('0')
+}
+\end{resultado}
+
+\itemquestao{b}{0,5} No produto \texttt{"prod\_2"}, atualize apenas a quantidade da loja
+\texttt{"RJ"} dentro do array \texttt{estoque\_por\_loja} para 95, utilizando o operador
+posicional \texttt{\$}.
+
+\begin{lstlisting}
+db.produtos.updateOne(
+  {
+    _id: "prod_2",
+    "estoque_por_loja.loja": "RJ"
+  },
+  {
+    $set: { "estoque_por_loja.$.quantidade": 95 }
+  }
+);
+\end{lstlisting}
+
+\saida
+\begin{resultado}
+{
+  acknowledged: true,
+  insertedId: null,
+  matchedCount: NumberInt('1'),
+  modifiedCount: NumberInt('1'),
+  upsertedCount: NumberInt('0')
+}
+\end{resultado}
+
+\itemquestao{c}{0,5} Escreva um comando \texttt{updateOne} com \texttt{upsert: true} na
+coleção \texttt{clientes}, buscando pelo \texttt{\_id: "cli\_4"}, para definir
+\texttt{nome: "Diego Alves"}, \texttt{email: "diego.alves@email.com"} e
+\texttt{status: "ativo"}, garantindo que o documento seja criado caso não exista.
+
+\begin{lstlisting}
+db.clientes.updateOne(
+  { _id: "cli_4" },
+  {
+    $set: {
+      nome: "Diego Alves",
+      email: "diego.alves@email.com",
+      status: "ativo"
+    }
+  },
+  { upsert: true }
+);
+\end{lstlisting}
+
+\saida
+\begin{resultado}
+{
+  acknowledged: true,
+  insertedId: 'cli_4',
+  matchedCount: NumberInt('0'),
+  modifiedCount: NumberInt('0'),
+  upsertedCount: NumberInt('1')
+}
+\end{resultado}
+
+\questao{3}{1,5 ponto}
+
+\itemquestao{a}{0,5} Liste os produtos que possuam simultaneamente as tags
+\texttt{"gamer"} e \texttt{"rgb"} ou que possuam exatamente uma tag no array \texttt{tags}.
+
+\begin{lstlisting}
+db.produtos.find({
+  $or: [
+    { tags: { $all: ["gamer", "rgb"] } },
+    { tags: { $size: 1 } }
+  ]
+});
+\end{lstlisting}
+
+\saida
+\begin{resultado}
+[
+  {
+    _id: 'prod_1',
+    nome: 'Teclado Mecânico RGB Pro',
+    categoria: 'perifericos',
+    preco: NumberInt('450'),
+    estoque: NumberInt('25'),
+    tags: [
+      'gamer',
+      'rgb',
+      'mecanico'
+    ],
+    notas: [
+      NumberInt('5'),
+      NumberInt('5'),
+      NumberInt('4'),
+      NumberInt('5')
+    ],
+    estoque_por_loja: [
+      {
+        loja: 'PR',
+        quantidade: NumberInt('10')
+      },
+      {
+        loja: 'SP',
+        quantidade: NumberInt('5')
+      }
+    ]
+  },
+  {
+    _id: 'prod_3',
+    nome: 'Notebook Gamer Pro',
+    categoria: 'eletronicos',
+    preco: NumberInt('7800'),
+    estoque: NumberInt('8'),
+    tags: [
+      'gamer',
+      'notebook',
+      'rgb'
+    ],
+    notas: [
+      NumberInt('5'),
+      NumberInt('4'),
+      NumberInt('3'),
+      NumberInt('5')
+    ],
+    estoque_por_loja: [
+      {
+        loja: 'SP',
+        quantidade: NumberInt('6')
+      },
+      {
+        loja: 'RJ',
+        quantidade: NumberInt('2')
+      }
+    ]
+  },
+  {
+    _id: 'prod_5',
+    nome: 'Teclado Básico USB',
+    categoria: 'perifericos',
+    preco: NumberInt('65'),
+    estoque: NumberInt('200'),
+    tags: [
+      'escritorio'
+    ],
+    notas: [
+      NumberInt('3'),
+      NumberInt('2'),
+      NumberInt('4')
+    ],
+    estoque_por_loja: [
+      {
+        loja: 'SP',
+        quantidade: NumberInt('200')
+      }
+    ]
+  }
+]
+\end{resultado}
+
+\itemquestao{b}{0,5} Utilize \texttt{\$elemMatch} no campo \texttt{estoque\_por\_loja} para
+listar os produtos que tenham estoque na loja \texttt{"PR"} com quantidade menor ou igual a 15.
+
+\begin{lstlisting}
+db.produtos.find({
+  estoque_por_loja: {
+    $elemMatch: {
+      loja: "PR",
+      quantidade: { $lte: 15 }
+    }
+  }
+});
+\end{lstlisting}
+
+\saida
+\begin{resultado}
+[
+  {
+    _id: 'prod_1',
+    nome: 'Teclado Mecânico RGB Pro',
+    categoria: 'perifericos',
+    preco: NumberInt('450'),
+    estoque: NumberInt('25'),
+    tags: [
+      'gamer',
+      'rgb',
+      'mecanico'
+    ],
+    notas: [
+      NumberInt('5'),
+      NumberInt('5'),
+      NumberInt('4'),
+      NumberInt('5')
+    ],
+    estoque_por_loja: [
+      {
+        loja: 'PR',
+        quantidade: NumberInt('10')
+      },
+      {
+        loja: 'SP',
+        quantidade: NumberInt('5')
+      }
+    ]
+  },
+  {
+    _id: 'prod_4',
+    nome: 'Monitor Ultrawide 29',
+    categoria: 'monitores',
+    preco: NumberInt('1350'),
+    estoque: '25',
+    tags: [
+      'escritorio',
+      'ultrawide'
+    ],
+    notas: [
+      NumberInt('4'),
+      NumberInt('3'),
+      NumberInt('4')
+    ],
+    estoque_por_loja: [
+      {
+        loja: 'PR',
+        quantidade: NumberInt('15')
+      },
+      {
+        loja: 'RJ',
+        quantidade: NumberInt('10')
+      }
+    ]
+  }
+]
+\end{resultado}
+
+\itemquestao{c}{0,5} Liste os documentos que atendam a qualquer uma das condições:
+\begin{enumerate}[leftmargin=1.5cm]
+  \item não possuam \texttt{preco\_promocional} e tenham o nome terminado em
+        \texttt{"Pro"}, sem diferenciar maiúsculas de minúsculas;
+  \item tenham o campo \texttt{estoque} armazenado como texto.
+\end{enumerate}
+
+\begin{lstlisting}
+db.produtos.find({
+  $or: [
+    {
+      preco_promocional: { $exists: false },
+      nome: { $regex: /Pro$/i }
+    },
+    { estoque: { $type: "string" } }
+  ]
+});
+\end{lstlisting}
+
+\saida
+\begin{resultado}
+[
+  {
+    _id: 'prod_1',
+    nome: 'Teclado Mecânico RGB Pro',
+    categoria: 'perifericos',
+    preco: NumberInt('450'),
+    estoque: NumberInt('25'),
+    tags: [
+      'gamer',
+      'rgb',
+      'mecanico'
+    ],
+    notas: [
+      NumberInt('5'),
+      NumberInt('5'),
+      NumberInt('4'),
+      NumberInt('5')
+    ],
+    estoque_por_loja: [
+      {
+        loja: 'PR',
+        quantidade: NumberInt('10')
+      },
+      {
+        loja: 'SP',
+        quantidade: NumberInt('5')
+      }
+    ]
+  },
+  {
+    _id: 'prod_3',
+    nome: 'Notebook Gamer Pro',
+    categoria: 'eletronicos',
+    preco: NumberInt('7800'),
+    estoque: NumberInt('8'),
+    tags: [
+      'gamer',
+      'notebook',
+      'rgb'
+    ],
+    notas: [
+      NumberInt('5'),
+      NumberInt('4'),
+      NumberInt('3'),
+      NumberInt('5')
+    ],
+    estoque_por_loja: [
+      {
+        loja: 'SP',
+        quantidade: NumberInt('6')
+      },
+      {
+        loja: 'RJ',
+        quantidade: NumberInt('2')
+      }
+    ]
+  },
+  {
+    _id: 'prod_4',
+    nome: 'Monitor Ultrawide 29',
+    categoria: 'monitores',
+    preco: NumberInt('1350'),
+    estoque: '25',
+    tags: [
+      'escritorio',
+      'ultrawide'
+    ],
+    notas: [
+      NumberInt('4'),
+      NumberInt('3'),
+      NumberInt('4')
+    ],
+    estoque_por_loja: [
+      {
+        loja: 'PR',
+        quantidade: NumberInt('15')
+      },
+      {
+        loja: 'RJ',
+        quantidade: NumberInt('10')
+      }
+    ]
+  }
+]
+\end{resultado}
+
+\questao{4}{1,0 ponto}
+
+Crie uma coleção chamada \texttt{fornecedores} com \texttt{validator} e
+\texttt{\$jsonSchema}. Exija os campos \texttt{cnpj}, \texttt{razao\_social} e
+\texttt{email\_contato}, além das validações informadas.
+
+\begin{lstlisting}
+db.createCollection("fornecedores", {
+  validator: {
+    $jsonSchema: {
+      bsonType: "object",
+      required: ["cnpj", "razao_social", "email_contato"],
+      properties: {
+        cnpj: {
+          bsonType: "string",
+          pattern: "^[0-9]{14}$"
+        },
+        razao_social: {
+          bsonType: "string"
+        },
+        email_contato: {
+          bsonType: "string",
+          pattern: "^.+@.+$"
+        }
+      }
+    }
+  }
+});
+\end{lstlisting}
+
+\saida
+\begin{resultado}
+{
+  ok: NumberInt('1')
+}
+\end{resultado}
+
+\questao{5}{1,0 ponto}
+
+\itemquestao{a}{0,5} A consulta mais frequente em \texttt{pedidos} usa
+\texttt{status} como igualdade, \texttt{valor\_total} como ordenação decrescente e
+\texttt{quantidade} como intervalo. Escreva o índice ideal pela regra ESR.
+
+\begin{lstlisting}
+db.pedidos.createIndex({
+  status: 1,
+  valor_total: -1,
+  quantidade: 1
+});
+\end{lstlisting}
+
+\saida
+\begin{resultado}
+status_1_valor_total_-1_quantidade_1
+\end{resultado}
+
+\itemquestao{b}{0,5} Com base na Regra do Prefixo, explique por que esse índice acelera uma
+busca filtrando apenas por \texttt{status}, mas resulta em \texttt{COLLSCAN} em uma busca
+filtrando apenas por \texttt{quantidade}.
+
+\textbf{Resposta:} pela Regra do Prefixo, o índice composto
+\texttt{\{status, valor\_total, quantidade\}} só pode ser aproveitado por consultas que usem
+seus campos a partir da esquerda: \texttt{\{status\}}, \texttt{\{status, valor\_total\}} ou
+\texttt{\{status, valor\_total, quantidade\}}, o status é o primeiro campo
+        (prefixo) do índice, que está ordenado primeiro por ele. O MongoDB vai direto ao trecho
+        do índice com aquele status, ja a quantidade é o último campo e não forma um prefixo, e ja
+        que nao há como "pular" direto até eles, o indice não eh aproveitado.
+
+\questao{6}{1,0 ponto}
+
+\itemquestao{a}{0,5} Crie na coleção \texttt{pedidos} um índice parcial sobre
+\texttt{cliente\_id} em ordem crescente, indexando somente pedidos com
+\texttt{status: "entregue"}.
+
+\begin{lstlisting}
+db.pedidos.createIndex(
+  { cliente_id: 1 },
+  { partialFilterExpression: { status: "entregue" } }
+);
+\end{lstlisting}
+
+\saida
+\begin{resultado}
+cliente_id_1
+\end{resultado}
+
+\itemquestao{b}{0,5} Crie na coleção \texttt{sessoes} um índice TTL sobre
+\texttt{dataCriacao}, fazendo os documentos expirarem após 30 minutos (1800 segundos).
+
+\begin{lstlisting}
+db.sessoes.createIndex(
+  { dataCriacao: 1 },
+  { expireAfterSeconds: 1800 }
+);
+\end{lstlisting}
+
+\saida
+\begin{resultado}
+dataCriacao_1
+\end{resultado}
+
+\questao{7}{1,0 ponto}
+
+Construa um pipeline a partir de \texttt{pedidos} que filtre pedidos diferentes de
+\texttt{"cancelado"}, agrupe por \texttt{cliente\_id}, calcule o total gasto e a quantidade de
+pedidos, ordene do maior total para o menor e projete \texttt{cliente}, \texttt{total\_gasto}
+e \texttt{qtd\_pedidos}.
+
+\begin{lstlisting}
+db.pedidos.aggregate([
+  { $match: { status: { $ne: "cancelado" } } },
+  {
+    $group: {
+      _id: "$cliente_id",
+      total_gasto: { $sum: "$valor_total" },
+      qtd_pedidos: { $sum: 1 }
+    }
+  },
+  { $sort: { total_gasto: -1 } },
+  {
+    $project: {
+      _id: 0,
+      cliente: "$_id",
+      total_gasto: 1,
+      qtd_pedidos: 1
+    }
+  }
+]);
+\end{lstlisting}
+
+\saida
+\begin{resultado}
+[
+  {
+    total_gasto: NumberInt('3150'),
+    qtd_pedidos: NumberInt('2'),
+    cliente: 'cli_3'
+  },
+  {
+    total_gasto: NumberInt('1080'),
+    qtd_pedidos: NumberInt('2'),
+    cliente: 'cli_1'
+  }
+]
+\end{resultado}
+
+\questao{8}{1,2 ponto}
+
+Construa um pipeline em \texttt{pedidos} que filtre pedidos com
+\texttt{status: "entregue"}, faça \texttt{\$lookup} com \texttt{produtos}, aplique
+\texttt{\$unwind} e projete \texttt{\_id}, \texttt{quantidade}, \texttt{valor\_total},
+\texttt{produto} e \texttt{categoria}.
+
+\begin{lstlisting}
+db.pedidos.aggregate([
+  { $match: { status: "entregue" } },
+  {
+    $lookup: {
+      from: "produtos",
+      localField: "produto_id",
+      foreignField: "_id",
+      as: "dados_produto"
+    }
+  },
+  { $unwind: "$dados_produto" },
+  {
+    $project: {
+      _id: 1,
+      quantidade: 1,
+      valor_total: 1,
+      produto: "$dados_produto.nome",
+      categoria: "$dados_produto.categoria"
+    }
+  }
+]);
+\end{lstlisting}
+
+\saida
+\begin{resultado}
+[
+  {
+    _id: NumberInt('104'),
+    quantidade: NumberInt('2'),
+    valor_total: NumberInt('2700'),
+    produto: 'Monitor Ultrawide 29',
+    categoria: 'monitores'
+  },
+  {
+    _id: NumberInt('101'),
+    quantidade: NumberInt('2'),
+    valor_total: NumberInt('900'),
+    produto: 'Teclado Mecânico RGB Pro',
+    categoria: 'perifericos'
+  },
+  {
+    _id: NumberInt('102'),
+    quantidade: NumberInt('1'),
+    valor_total: NumberInt('180'),
+    produto: 'Mouse Gamer Sem Fio',
+    categoria: 'perifericos'
+  }
+]
+\end{resultado}
+
+\questao{9}{0,8 ponto}
+
+\textbf{a) (0,4):} Um sistema acadêmico onde cada aluno cadastra de 1 a 3 telefones de
+contato, sempre exibidos junto ao perfil.
+
+\textbf{Estratégia: Embutir.}
+
+É uma relação um-para-poucos: o número de telefones é pequeno e limitado, então o documento
+do aluno fica muito longe do limite de 16 MB. Como os telefones são sempre exibidos junto ao
+perfil, embuti-los permite trazer tudo em uma única leitura, sem consultas adicionais.
+
+\textbf{b) (0,4):} Uma plataforma de rastreamento de frotas onde cada caminhão gera milhares
+de registros de telemetria GPS por dia (milhões ao ano).
+
+\textbf{Estratégia: Referência reversa / ID do pai no filho.}
+
+É uma relação um-para-milhões com crescimento ilimitado. Embutir os registros, ou mesmo
+guardar um array de IDs no documento do caminhão, estouraria rapidamente o limite de 16 MB e
+transformaria cada escrita em um update de um documento gigante. Por isso, cada registro de
+telemetria vira um documento próprio em uma coleção separada.
+
+\end{document}
