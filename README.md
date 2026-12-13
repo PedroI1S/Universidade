@@ -1,6 +1,6 @@
 # Programacao Universidade
 
-Total de arquivos de programacao neste ramo: 405
+Total de arquivos de programacao neste ramo: 533
 
 ## Subpastas
 
@@ -11,6 +11,7 @@ Total de arquivos de programacao neste ramo: 405
 - 5_Quinto_Semestre: 11 arquivo(s) de programacao
 - 6_Sexto_Semestre: 71 arquivo(s) de programacao
 - 7_Setimo_Semestre: 64 arquivo(s) de programacao
+- 8_Oitavo_Semestre: 128 arquivo(s) de programacao
 
 ## O que cada codigo faz
 
