@@ -1,0 +1,15 @@
+Nov  3 19:31:33 macbook-pedro macos-install: 2026-11-03 19:20:17-03 Pedros-MacBook-Air softwareupdated[77301]: SUOSUPowerEventObserver: System has powered on
+Nov  3 19:32:24 lima-atividade-logserver servidor-auditoriaAlerta de seguranca gerado localmente em /var/log/servidor-local.log
+Nov  3 19:32:25 lima-atividade-logserver servidor-auditoriaRegistro de teste imfile local no servidor
+Nov  3 19:35:37 Pedros-MacBook-Air macos-install: 2026-11-03 19:32:58-03 Pedros-MacBook-Air softwareupdated[77301]: SUOSUServiceDaemon: Untracked client disconnected: SoftwareUpdateSubscriber (type = untracked, pid = 29823, uid = 277, path = /System/Library/PrivateFrameworks/RemoteManagement.framework/XPCServices/SoftwareUpdateSubscriber.xpc/Contents/MacOS/SoftwareUpdateSubscriber)
+Nov  3 19:35:37 Pedros-MacBook-Air macos-install: 2026-11-03 19:33:18-03 Pedros-MacBook-Air softwareupdated[77301]: Removing client SUUpdateServiceClient pid=96282, uid=0, installAuth=NO rights=(), transactions=0 (/usr/libexec/applekeystored)
+Nov  3 19:35:37 Pedros-MacBook-Air macos-install: 2026-11-03 19:33:46-03 Pedros-MacBook-Air softwareupdated[77301]: Removing client SUUpdateServiceClient pid=29886, uid=0, installAuth=NO rights=(), transactions=0 (/System/Library/PrivateFrameworks/XprotectFramework.framework/Versions/A/XPCServices/XProtectUpdateService.xpc/Contents/MacOS/XProtectUpdateService)
+Nov  3 19:35:37 Pedros-MacBook-Air macos-install: 2026-11-03 19:33:54-03 Pedros-MacBook-Air softwareupdated[77301]: SUOSUServiceDaemon: Client connection invalidated: UARPUpdaterServiceDisplay (type = external, pid = 29892, uid = 278, path = /System/Library/PrivateFrameworks/MobileAccessoryUpdater.framework/XPCServices/UARPUpdaterServiceDisplay.xpc/Contents/MacOS/UARPUpdaterServiceDisplay)
+Nov  3 19:35:37 Pedros-MacBook-Air macos-install: 2026-11-03 19:33:54-03 Pedros-MacBook-Air softwareupdated[77301]: SUOSUServiceClientManager: Chose on-console client: SoftwareUpdateNotificationManager (type = sunm, pid = 76656, uid = 501, path = /System/Library/PrivateFrameworks/SoftwareUpdate.framework/Versions/A/Resources/SoftwareUpdateNotificationManager.app/Contents/MacOS/SoftwareUpdateNotificationManager)
+Nov  3 19:35:37 Pedros-MacBook-Air mac-seguranca: Evento auditado: conexao TLS segura iniciada pelo operador
+Nov  3 19:35:37 lima-atividade-logserver servidor-auditoria: [2026-11-03 19:35:37] AUDIT-KERNEL Alerta de integridade disparado localmente pelo host server
+Nov  3 19:35:39 cliente-linux-01 app-servico: [2026-11-03 19:35:39] INFO WebServer: Requisicao HTTP 200 GET /api/v1/checkout realizada com sucesso
+Nov  3 19:35:39 cliente-linux-01 auth-audit: [2026-11-03 19:35:39] WARN AuthSystem: Tentativa de login suspeita para usuario root originada em 10.0.0.99
+Nov  3 19:35:41 cliente-linux-01 app-servico: Teste log do cliente linux
+Nov  3 19:35:41 cliente-linux-01 app-servico: [2026-11-03 19:35:39] INFO WebServer: Requisicao HTTP 200 GET /api/v1/checkout realizada com sucesso
+Nov  3 19:35:41 cliente-linux-01 auth-audit: [2026-11-03 19:35:39] WARN AuthSystem: Tentativa de login suspeita para usuario root originada em 10.0.0.99

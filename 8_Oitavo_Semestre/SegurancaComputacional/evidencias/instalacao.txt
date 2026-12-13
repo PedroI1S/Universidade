@@ -1,0 +1,51 @@
+============================================================
+ [1/6] Atualizando pacotes e verificando instalacao do Rsyslog
+============================================================
+Hit:1 http://ports.ubuntu.com/ubuntu-ports noble InRelease
+Hit:2 http://ports.ubuntu.com/ubuntu-ports noble-updates InRelease
+Hit:3 http://ports.ubuntu.com/ubuntu-ports noble-backports InRelease
+Hit:4 http://ports.ubuntu.com/ubuntu-ports noble-security InRelease
+Reading package lists...
+Reading package lists...
+Building dependency tree...
+Reading state information...
+rsyslog is already the newest version (8.2312.0-3ubuntu9.4).
+python3 is already the newest version (3.12.3-0ubuntu2.1).
+ufw is already the newest version (0.36.2-6).
+net-tools is already the newest version (2.10-0.1ubuntu4.4).
+curl is already the newest version (8.5.0-2ubuntu10.16).
+0 upgraded, 0 newly installed, 0 to remove and 72 not upgraded.
+============================================================
+ [2/6] Criando diretorios de logs e definindo permissoes
+============================================================
+============================================================
+ [3/6] Instalando configuracao do Servidor Rsyslog (/etc/rsyslog.d/)
+============================================================
+============================================================
+ [4/6] Validando sintaxe da configuracao do Rsyslog
+============================================================
+rsyslogd: version 8.2312.0, config validation run (level 1), master config /etc/rsyslog.conf
+rsyslogd: End of config validation run. Bye.
+============================================================
+ [5/6] Configurando regras de Firewall (UFW)
+============================================================
+Skipping adding existing rule
+Skipping adding existing rule (v6)
+Skipping adding existing rule
+Skipping adding existing rule (v6)
+Skipping adding existing rule
+Skipping adding existing rule (v6)
+Skipping adding existing rule
+Skipping adding existing rule (v6)
+============================================================
+ [6/6] Reiniciando e habilitando os servicos
+============================================================
+
+============================================================
+ [OK] Instalacao concluida com sucesso!
+ Servidor Rsyslog ativo nas portas:
+udp   UNCONN 0      0                0.0.0.0:514        0.0.0.0:*    users:(("rsyslogd",pid=4693,fd=6))                   
+udp   UNCONN 0      0                0.0.0.0:5140       0.0.0.0:*    users:(("rsyslogd",pid=4693,fd=8))                   
+tcp   LISTEN 0      25               0.0.0.0:514        0.0.0.0:*    users:(("rsyslogd",pid=4693,fd=12))                  
+tcp   LISTEN 0      25               0.0.0.0:50514      0.0.0.0:*    users:(("rsyslogd",pid=4693,fd=10))                  
+============================================================

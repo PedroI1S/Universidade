@@ -1,0 +1,15 @@
+Nov  3 19:48:38 Pedros-MacBook-Air macos-install: 2026-11-03 19:33:54-03 Pedros-MacBook-Air softwareupdated[77301]: SUOSUServiceDaemon: Client connection invalidated: UARPUpdaterServiceDisplay (type = external, pid = 29892, uid = 278, path = /System/Library/PrivateFrameworks/MobileAccessoryUpdater.framework/XPCServices/UARPUpdaterServiceDisplay.xpc/Contents/MacOS/UARPUpdaterServiceDisplay)
+Nov  3 19:48:38 Pedros-MacBook-Air macos-install: 2026-11-03 19:33:54-03 Pedros-MacBook-Air softwareupdated[77301]: SUOSUServiceClientManager: Chose on-console client: SoftwareUpdateNotificationManager (type = sunm, pid = 76656, uid = 501, path = /System/Library/PrivateFrameworks/SoftwareUpdate.framework/Versions/A/Resources/SoftwareUpdateNotificationManager.app/Contents/MacOS/SoftwareUpdateNotificationManager)
+Nov  3 19:48:38 Pedros-MacBook-Air mac-seguranca: Evento auditado: conexao TLS segura iniciada pelo operador
+Nov  3 19:48:38 lima-atividade-logserver servidor-auditoria: [2026-11-03 19:48:38] AUDIT-KERNEL Alerta de integridade disparado localmente pelo host server
+Nov  3 19:48:41 cliente-linux-01 app-servico: [2026-11-03 19:48:40] INFO WebServer: Requisicao HTTP 200 GET /api/v1/checkout realizada com sucesso
+Nov  3 19:48:41 cliente-linux-01 auth-audit: [2026-11-03 19:48:40] WARN AuthSystem: Tentativa de login suspeita para usuario root originada em 10.0.0.99
+Nov  3 19:48:42 cliente-linux-01 app-servico: Teste log do cliente linux
+Nov  3 19:48:42 cliente-linux-01 app-servico: [2026-11-03 19:35:39] INFO WebServer: Requisicao HTTP 200 GET /api/v1/checkout realizada com sucesso
+Nov  3 19:48:42 cliente-linux-01 app-servico: [2026-11-03 19:39:03] INFO WebServer: Requisicao HTTP 200 GET /api/v1/checkout realizada com sucesso
+Nov  3 19:48:42 cliente-linux-01 app-servico: [2026-11-03 19:43:34] INFO WebServer: Requisicao HTTP 200 GET /api/v1/checkout realizada com sucesso
+Nov  3 19:48:42 cliente-linux-01 app-servico: [2026-11-03 19:48:40] INFO WebServer: Requisicao HTTP 200 GET /api/v1/checkout realizada com sucesso
+Nov  3 19:48:42 cliente-linux-01 auth-audit: [2026-11-03 19:35:39] WARN AuthSystem: Tentativa de login suspeita para usuario root originada em 10.0.0.99
+Nov  3 19:48:42 cliente-linux-01 auth-audit: [2026-11-03 19:39:03] WARN AuthSystem: Tentativa de login suspeita para usuario root originada em 10.0.0.99
+Nov  3 19:48:42 cliente-linux-01 auth-audit: [2026-11-03 19:43:34] WARN AuthSystem: Tentativa de login suspeita para usuario root originada em 10.0.0.99
+Nov  3 19:48:42 cliente-linux-01 auth-audit: [2026-11-03 19:48:40] WARN AuthSystem: Tentativa de login suspeita para usuario root originada em 10.0.0.99

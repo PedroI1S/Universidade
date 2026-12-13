@@ -1,0 +1,17 @@
+{
+  "name" : "es01",
+  "cluster_name" : "elk-lab",
+  "cluster_uuid" : "NuDv7hHrRS2IV49ofgh0mA",
+  "version" : {
+    "number" : "9.5.6",
+    "build_flavor" : "default",
+    "build_type" : "deb",
+    "build_hash" : "fd1e8011342a0988e432b999cea4bf884ca120ed",
+    "build_date" : "2026-10-28T22:37:54.387301573Z",
+    "build_snapshot" : false,
+    "lucene_version" : "10.5.2",
+    "minimum_wire_compatibility_version" : "8.19.0",
+    "minimum_index_compatibility_version" : "8.0.0"
+  },
+  "tagline" : "You Know, for Search"
+}

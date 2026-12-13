@@ -1,0 +1,4 @@
+udp   UNCONN 0      0                0.0.0.0:514        0.0.0.0:*    users:(("rsyslogd",pid=3502,fd=6))                   
+udp   UNCONN 0      0                0.0.0.0:5140       0.0.0.0:*    users:(("rsyslogd",pid=3502,fd=8))                   
+tcp   LISTEN 0      25               0.0.0.0:514        0.0.0.0:*    users:(("rsyslogd",pid=3502,fd=12))                  
+tcp   LISTEN 0      25               0.0.0.0:50514      0.0.0.0:*    users:(("rsyslogd",pid=3502,fd=10))                  

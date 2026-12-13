@@ -1,0 +1,53 @@
+/var/log/remotelogs/:
+total 44
+drwxr-xr-x  8 syslog adm     4096 Nov  3 19:35 .
+drwxrwxr-x 11 root   syslog  4096 Nov  3 19:32 ..
+drwxr-xr-x  2 syslog adm     4096 Nov  3 19:35 127.0.0.1
+drwxr-xr-x  2 syslog adm     4096 Nov  3 19:35 ::1
+drwxr-xr-x  2 syslog adm     4096 Nov  3 19:35 Pedros-MacBook-Air
+-rw-r--r--  1 syslog adm    10098 Nov  3 19:43 central.log
+drwxr-xr-x  2 syslog adm     4096 Nov  3 19:35 cliente-linux-01
+drwxr-xr-x  2 syslog adm     4096 Nov  3 19:31 macbook-pedro
+drwxr-xr-x  2 syslog adm     4096 Nov  3 19:32 servidor-local
+
+/var/log/remotelogs/127.0.0.1:
+total 20
+drwxr-xr-x 2 syslog adm 4096 Nov  3 19:35 .
+drwxr-xr-x 8 syslog adm 4096 Nov  3 19:35 ..
+-rw-r--r-- 1 syslog adm 1542 Nov  3 19:43 app-servico.log
+-rw-r--r-- 1 syslog adm 1377 Nov  3 19:43 auth-audit.log
+-rw-r--r-- 1 syslog adm  327 Nov  3 19:43 mac-seguranca.log
+
+/var/log/remotelogs/::1:
+total 16
+drwxr-xr-x 2 syslog adm 4096 Nov  3 19:35 .
+drwxr-xr-x 8 syslog adm 4096 Nov  3 19:35 ..
+-rw-r--r-- 1 syslog adm 5397 Nov  3 19:43 macos-install.log
+
+/var/log/remotelogs/Pedros-MacBook-Air:
+total 20
+drwxr-xr-x 2 syslog adm 4096 Nov  3 19:35 .
+drwxr-xr-x 8 syslog adm 4096 Nov  3 19:35 ..
+-rw-r--r-- 1 syslog adm  327 Nov  3 19:43 mac-seguranca.log
+-rw-r--r-- 1 syslog adm 5397 Nov  3 19:43 macos-install.log
+
+/var/log/remotelogs/cliente-linux-01:
+total 16
+drwxr-xr-x 2 syslog adm 4096 Nov  3 19:35 .
+drwxr-xr-x 8 syslog adm 4096 Nov  3 19:35 ..
+-rw-r--r-- 1 syslog adm 1542 Nov  3 19:43 app-servico.log
+-rw-r--r-- 1 syslog adm 1377 Nov  3 19:43 auth-audit.log
+
+/var/log/remotelogs/macbook-pedro:
+total 20
+drwxr-xr-x 2 syslog adm 4096 Nov  3 19:31 .
+drwxr-xr-x 8 syslog adm 4096 Nov  3 19:35 ..
+-rw-r--r-- 1 syslog adm  585 Nov  3 19:31 macos-install.log
+-rw-r--r-- 1 syslog adm   86 Nov  3 19:29 teste-app.log
+-rw-r--r-- 1 syslog adm   86 Nov  3 19:30 teste-udp.log
+
+/var/log/remotelogs/servidor-local:
+total 12
+drwxr-xr-x 2 syslog adm 4096 Nov  3 19:32 .
+drwxr-xr-x 8 syslog adm 4096 Nov  3 19:35 ..
+-rw-r--r-- 1 syslog adm  698 Nov  3 19:43 servidor-auditoria.log

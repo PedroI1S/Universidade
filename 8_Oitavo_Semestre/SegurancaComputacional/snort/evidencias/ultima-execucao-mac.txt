@@ -1,0 +1,500 @@
+time="2026-10-21T16:56:25-03:00" level=info msg="Using the existing instance `atividade-snort`"
+time="2026-10-21T16:56:25-03:00" level=info msg="The instance `atividade-snort` is already running. Run `limactl shell atividade-snort` to open the shell."
+Hit:1 http://ports.ubuntu.com/ubuntu-ports noble InRelease
+Hit:2 http://ports.ubuntu.com/ubuntu-ports noble-updates InRelease
+Hit:3 http://ports.ubuntu.com/ubuntu-ports noble-backports InRelease
+Hit:4 http://ports.ubuntu.com/ubuntu-ports noble-security InRelease
+Reading package lists...
+Reading package lists...
+Building dependency tree...
+Reading state information...
+snort is already the newest version (2.9.20-0+deb11u1ubuntu1).
+python3-scapy is already the newest version (2.5.0+dfsg-2ubuntu1).
+iproute2 is already the newest version (6.1.0-1ubuntu6.4).
+0 upgraded, 0 newly installed, 0 to remove and 71 not upgraded.
+snort.service is not a native service, redirecting to systemd-sysv-install.
+Executing: /usr/lib/systemd/systemd-sysv-install disable snort
+
+   ,,_     -*> Snort! <*-
+  o"  )~   Version 2.9.20 GRE (Build 82) 
+   ''''    By Martin Roesch & The Snort Team: http://www.snort.org/contact#team
+           Copyright (C) 2014-2022 Cisco and/or its affiliates. All rights reserved.
+           Copyright (C) 1998-2013 Sourcefire, Inc., et al.
+           Using libpcap version 1.10.4 (with TPACKET_V3)
+           Using PCRE version: 8.39 2016-06-14
+           Using ZLIB version: 1.3
+
+Running in Test mode
+
+        --== Initializing Snort ==--
+Initializing Output Plugins!
+Initializing Preprocessors!
+Initializing Plug-ins!
+Parsing Rules file "/etc/snort/atividade/snort.conf"
+Tagged Packet Limit: 256
+Log directory = /var/log/snort
+MaxRss at the end of static preproc config:16768
+MaxRss at the end of dynamic preproc config:16768
+
++++++++++++++++++++++++++++++++++++++++++++++++++++
+Initializing rule chains...
+3 Snort rules read
+    3 detection rules
+    0 decoder rules
+    0 preprocessor rules
+3 Option Chains linked into 3 Chain Headers
++++++++++++++++++++++++++++++++++++++++++++++++++++
+
++-------------------[Rule Port Counts]---------------------------------------
+|             tcp     udp    icmp      ip
+|     src       0       0       0       0
+|     dst       1       0       0       0
+|     any       1       1       2       1
+|      nc       1       0       1       1
+|     s+d       0       0       0       0
++----------------------------------------------------------------------------
+
++-----------------------[detection-filter-config]------------------------------
+| memory-cap : 1048576 bytes
++-----------------------[detection-filter-rules]-------------------------------
+| none
+-------------------------------------------------------------------------------
+
++-----------------------[rate-filter-config]-----------------------------------
+| memory-cap : 1048576 bytes
++-----------------------[rate-filter-rules]------------------------------------
+| none
+-------------------------------------------------------------------------------
+
++-----------------------[event-filter-config]----------------------------------
+| memory-cap : 1048576 bytes
++-----------------------[event-filter-global]----------------------------------
++-----------------------[event-filter-local]-----------------------------------
+| none
++-----------------------[suppression]------------------------------------------
+| none
+-------------------------------------------------------------------------------
+Rule application order: pass->drop->sdrop->reject->alert->log
+Verifying Preprocessor Configurations!
+
+MaxRss at the end of rules:29056
+
+[ Port Based Pattern Matching Memory ]
+
+MaxRss at the end of detection rules:29184
+
+        --== Initialization Complete ==--
+
+   ,,_     -*> Snort! <*-
+  o"  )~   Version 2.9.20 GRE (Build 82) 
+   ''''    By Martin Roesch & The Snort Team: http://www.snort.org/contact#team
+           Copyright (C) 2014-2022 Cisco and/or its affiliates. All rights reserved.
+           Copyright (C) 1998-2013 Sourcefire, Inc., et al.
+           Using libpcap version 1.10.4 (with TPACKET_V3)
+           Using PCRE version: 8.39 2016-06-14
+           Using ZLIB version: 1.3
+
+
+Total snort Fixed Memory Cost - MaxRss:29440
+Snort successfully validated the configuration!
+Snort exiting
+Evidencias: evidencias/20261021T195631Z-3880
+2026-10-21T16:56:31-03:00
+PRETTY_NAME="Ubuntu 24.04.5 LTS"
+NAME="Ubuntu"
+VERSION_ID="24.04"
+VERSION="24.04.5 LTS (Noble Numbat)"
+VERSION_CODENAME=noble
+ID=ubuntu
+ID_LIKE=debian
+HOME_URL="https://www.ubuntu.com/"
+SUPPORT_URL="https://help.ubuntu.com/"
+BUG_REPORT_URL="https://bugs.launchpad.net/ubuntu/"
+PRIVACY_POLICY_URL="https://www.ubuntu.com/legal/terms-and-policies/privacy-policy"
+UBUNTU_CODENAME=noble
+LOGO=ubuntu-logo
+Linux lima-atividade-snort 6.8.0-142-generic #142-Ubuntu SMP PREEMPT_DYNAMIC Wed Sep  2 14:30:29 UTC 2026 aarch64 aarch64 aarch64 GNU/Linux
+
+   ,,_     -*> Snort! <*-
+  o"  )~   Version 2.9.20 GRE (Build 82) 
+   ''''    By Martin Roesch & The Snort Team: http://www.snort.org/contact#team
+           Copyright (C) 2014-2022 Cisco and/or its affiliates. All rights reserved.
+           Copyright (C) 1998-2013 Sourcefire, Inc., et al.
+           Using libpcap version 1.10.4 (with TPACKET_V3)
+           Using PCRE version: 8.39 2016-06-14
+           Using ZLIB version: 1.3
+
+python3-scapy	2.5.0+dfsg-2ubuntu1
+snort	2.9.20-0+deb11u1ubuntu1
+--- Regras instaladas ---
+# 1. Qualquer pacote IPv4 destinado ao IP monitorado.
+alert ip any any -> 192.0.2.10 any (msg:"LAB - Acesso ao IP monitorado 192.0.2.10"; sid:1000001; rev:1;)
+
+# 2. Tentativa de iniciar uma conexao TCP na porta Telnet.
+alert tcp any any -> $HOME_NET 23 (msg:"LAB - Tentativa de acesso a porta Telnet 23"; flags:S; sid:1000002; rev:1;)
+
+# 3. Requisicao de ping (Echo Request), sem alertar para Echo Reply.
+alert icmp any any -> $HOME_NET any (msg:"LAB - Ping ICMP Echo Request detectado"; itype:8; icode:0; sid:1000003; rev:1;)
+Running in Test mode
+
+        --== Initializing Snort ==--
+Initializing Output Plugins!
+Initializing Preprocessors!
+Initializing Plug-ins!
+Parsing Rules file "/etc/snort/atividade/snort.conf"
+Tagged Packet Limit: 256
+Log directory = /var/log/snort
+MaxRss at the end of static preproc config:17024
+MaxRss at the end of dynamic preproc config:17024
+
++++++++++++++++++++++++++++++++++++++++++++++++++++
+Initializing rule chains...
+3 Snort rules read
+    3 detection rules
+    0 decoder rules
+    0 preprocessor rules
+3 Option Chains linked into 3 Chain Headers
++++++++++++++++++++++++++++++++++++++++++++++++++++
+
++-------------------[Rule Port Counts]---------------------------------------
+|             tcp     udp    icmp      ip
+|     src       0       0       0       0
+|     dst       1       0       0       0
+|     any       1       1       2       1
+|      nc       1       0       1       1
+|     s+d       0       0       0       0
++----------------------------------------------------------------------------
+
++-----------------------[detection-filter-config]------------------------------
+| memory-cap : 1048576 bytes
++-----------------------[detection-filter-rules]-------------------------------
+| none
+-------------------------------------------------------------------------------
+
++-----------------------[rate-filter-config]-----------------------------------
+| memory-cap : 1048576 bytes
++-----------------------[rate-filter-rules]------------------------------------
+| none
+-------------------------------------------------------------------------------
+
++-----------------------[event-filter-config]----------------------------------
+| memory-cap : 1048576 bytes
++-----------------------[event-filter-global]----------------------------------
++-----------------------[event-filter-local]-----------------------------------
+| none
++-----------------------[suppression]------------------------------------------
+| none
+-------------------------------------------------------------------------------
+Rule application order: pass->drop->sdrop->reject->alert->log
+Verifying Preprocessor Configurations!
+
+MaxRss at the end of rules:29312
+
+[ Port Based Pattern Matching Memory ]
+
+MaxRss at the end of detection rules:29312
+
+        --== Initialization Complete ==--
+
+   ,,_     -*> Snort! <*-
+  o"  )~   Version 2.9.20 GRE (Build 82) 
+   ''''    By Martin Roesch & The Snort Team: http://www.snort.org/contact#team
+           Copyright (C) 2014-2022 Cisco and/or its affiliates. All rights reserved.
+           Copyright (C) 1998-2013 Sourcefire, Inc., et al.
+           Using libpcap version 1.10.4 (with TPACKET_V3)
+           Using PCRE version: 8.39 2016-06-14
+           Using ZLIB version: 1.3
+
+
+Total snort Fixed Memory Cost - MaxRss:29440
+Snort successfully validated the configuration!
+Snort exiting
+1. IP monitorado: alerta 1000001
+2. Outro IP: nenhum alerta
+3. TCP SYN porta 23: alerta 1000002
+4. TCP SYN porta 22: nenhum alerta
+5. ICMP tipo 8: alerta 1000003
+6. ICMP tipo 0: nenhum alerta
+--- Teste offline: seis pacotes, tres alertas esperados ---
+11/14-19:13:21.000000  [**] [1:1000001:1] LAB - Acesso ao IP monitorado 192.0.2.10 [**] [Priority: 0] {UDP} 192.0.2.30:40000 -> 192.0.2.10:9999
+11/14-19:13:23.000000  [**] [1:1000002:1] LAB - Tentativa de acesso a porta Telnet 23 [**] [Priority: 0] {TCP} 192.0.2.30:40002 -> 192.0.2.20:23
+11/14-19:13:25.000000  [**] [1:1000003:1] LAB - Ping ICMP Echo Request detectado [**] [Priority: 0] {ICMP} 192.0.2.30 -> 192.0.2.20
+APROVADO: exatamente um alerta de cada regra; controles sem alertas.
+--- Teste ao vivo: Snort captura na interface sc-snort0 ---
+WARNING: Interface lo: no address assigned
+Seis frames enviados pela interface isolada sc-snort1.
+Exiting after 6 packets
+Running in IDS mode
+
+        --== Initializing Snort ==--
+Initializing Output Plugins!
+Initializing Preprocessors!
+Initializing Plug-ins!
+Parsing Rules file "/etc/snort/atividade/snort.conf"
+Tagged Packet Limit: 256
+Log directory = /var/log/snort
+
++++++++++++++++++++++++++++++++++++++++++++++++++++
+Initializing rule chains...
+3 Snort rules read
+    3 detection rules
+    0 decoder rules
+    0 preprocessor rules
+3 Option Chains linked into 3 Chain Headers
++++++++++++++++++++++++++++++++++++++++++++++++++++
+
++-------------------[Rule Port Counts]---------------------------------------
+|             tcp     udp    icmp      ip
+|     src       0       0       0       0
+|     dst       1       0       0       0
+|     any       1       1       2       1
+|      nc       1       0       1       1
+|     s+d       0       0       0       0
++----------------------------------------------------------------------------
+
++-----------------------[detection-filter-config]------------------------------
+| memory-cap : 1048576 bytes
++-----------------------[detection-filter-rules]-------------------------------
+| none
+-------------------------------------------------------------------------------
+
++-----------------------[rate-filter-config]-----------------------------------
+| memory-cap : 1048576 bytes
++-----------------------[rate-filter-rules]------------------------------------
+| none
+-------------------------------------------------------------------------------
+
++-----------------------[event-filter-config]----------------------------------
+| memory-cap : 1048576 bytes
++-----------------------[event-filter-global]----------------------------------
++-----------------------[event-filter-local]-----------------------------------
+| none
++-----------------------[suppression]------------------------------------------
+| none
+-------------------------------------------------------------------------------
+Rule application order: pass->drop->sdrop->reject->alert->log
+Verifying Preprocessor Configurations!
+
+[ Port Based Pattern Matching Memory ]
+pcap DAQ configured to passive.
+Acquiring network traffic from "sc-snort0".
+Reload thread starting...
+Reload thread started, thread 0xf2a2be6c20c0 (3955)
+Decoding Ethernet
+
+        --== Initialization Complete ==--
+
+   ,,_     -*> Snort! <*-
+  o"  )~   Version 2.9.20 GRE (Build 82) 
+   ''''    By Martin Roesch & The Snort Team: http://www.snort.org/contact#team
+           Copyright (C) 2014-2022 Cisco and/or its affiliates. All rights reserved.
+           Copyright (C) 1998-2013 Sourcefire, Inc., et al.
+           Using libpcap version 1.10.4 (with TPACKET_V3)
+           Using PCRE version: 8.39 2016-06-14
+           Using ZLIB version: 1.3
+
+Commencing packet processing (pid=3933)
+WARNING: No preprocessors configured for policy 0.
+10/21-16:56:33.761917  [**] [1:1000001:1] LAB - Acesso ao IP monitorado 192.0.2.10 [**] [Priority: 0] {UDP} 192.0.2.30:40000 -> 192.0.2.10:9999
+WARNING: No preprocessors configured for policy 0.
+WARNING: No preprocessors configured for policy 0.
+10/21-16:56:33.971523  [**] [1:1000002:1] LAB - Tentativa de acesso a porta Telnet 23 [**] [Priority: 0] {TCP} 192.0.2.30:40002 -> 192.0.2.20:23
+WARNING: No preprocessors configured for policy 0.
+WARNING: No preprocessors configured for policy 0.
+10/21-16:56:34.182297  [**] [1:1000003:1] LAB - Ping ICMP Echo Request detectado [**] [Priority: 0] {ICMP} 192.0.2.30 -> 192.0.2.20
+WARNING: No preprocessors configured for policy 0.
+===============================================================================
+Run time for packet processing was 2.6298 seconds
+Snort processed 6 packets.
+Snort ran for 0 days 0 hours 0 minutes 2 seconds
+   Pkts/sec:            3
+===============================================================================
+Memory usage summary:
+  Total non-mmapped bytes (arena):       4931584
+  Bytes in mapped regions (hblkhd):      30265344
+  Total allocated space (uordblks):      4674880
+  Total free space (fordblks):           256704
+  Topmost releasable block (keepcost):   68480
+===============================================================================
+Packet I/O Totals:
+   Received:            6
+   Analyzed:            6 (100.000%)
+    Dropped:            0 (  0.000%)
+   Filtered:            0 (  0.000%)
+Outstanding:            0 (  0.000%)
+   Injected:            0
+===============================================================================
+Breakdown by protocol (includes rebuilt packets):
+        Eth:            6 (100.000%)
+       VLAN:            0 (  0.000%)
+        IP4:            6 (100.000%)
+       Frag:            0 (  0.000%)
+       ICMP:            2 ( 33.333%)
+        UDP:            2 ( 33.333%)
+        TCP:            2 ( 33.333%)
+        IP6:            0 (  0.000%)
+    IP6 Ext:            0 (  0.000%)
+   IP6 Opts:            0 (  0.000%)
+      Frag6:            0 (  0.000%)
+      ICMP6:            0 (  0.000%)
+       UDP6:            0 (  0.000%)
+       TCP6:            0 (  0.000%)
+     Teredo:            0 (  0.000%)
+    ICMP-IP:            0 (  0.000%)
+    IP4/IP4:            0 (  0.000%)
+    IP4/IP6:            0 (  0.000%)
+    IP6/IP4:            0 (  0.000%)
+    IP6/IP6:            0 (  0.000%)
+        GRE:            0 (  0.000%)
+    GRE Eth:            0 (  0.000%)
+   GRE VLAN:            0 (  0.000%)
+    GRE IP4:            0 (  0.000%)
+    GRE IP6:            0 (  0.000%)
+GRE IP6 Ext:            0 (  0.000%)
+   GRE PPTP:            0 (  0.000%)
+    GRE ARP:            0 (  0.000%)
+    GRE IPX:            0 (  0.000%)
+   GRE Loop:            0 (  0.000%)
+       MPLS:            0 (  0.000%)
+        ARP:            0 (  0.000%)
+        IPX:            0 (  0.000%)
+   Eth Loop:            0 (  0.000%)
+   Eth Disc:            0 (  0.000%)
+   IP4 Disc:            0 (  0.000%)
+   IP6 Disc:            0 (  0.000%)
+   TCP Disc:            0 (  0.000%)
+   UDP Disc:            0 (  0.000%)
+  ICMP Disc:            0 (  0.000%)
+All Discard:            0 (  0.000%)
+      Other:            0 (  0.000%)
+Bad Chk Sum:            0 (  0.000%)
+    Bad TTL:            0 (  0.000%)
+     S5 G 1:            0 (  0.000%)
+     S5 G 2:            0 (  0.000%)
+      Total:            6
+===============================================================================
+Action Stats:
+     Alerts:            3 ( 50.000%)
+     Logged:            3 ( 50.000%)
+     Passed:            0 (  0.000%)
+Limits:
+      Match:            0
+      Queue:            0
+        Log:            0
+      Event:            0
+      Alert:            0
+Verdicts:
+      Allow:            6 (100.000%)
+      Block:            0 (  0.000%)
+    Replace:            0 (  0.000%)
+  AllowFlow:            0 (  0.000%)
+  BlockFlow:            0 (  0.000%)
+     Ignore:            0 (  0.000%)
+      Retry:            0 (  0.000%)
+===============================================================================
+
+Memory Statistics of Frag3 on: Wed Oct 21 16:56:35 2026
+
+    Memory in use         : 0
+    prealloc nodes in use : 0
+
+
+Heap Statistics of frag:
+          Total Statistics:
+               Memory in use:              0 bytes
+                No of allocs:              0
+                 No of frees:              0
+===============================================================================
+ Memory Statistics of Http Inspect on: Wed Oct 21 16:56:35 2026
+
+     Current active session          : 0
+    No of POST methods encountered  : 0
+    No of GET methods encountered   : 0
+    No of successfully extract post params      : 0
+    No of successfully extract request params   : 0
+    No of successfully extract response params  : 0
+ Http Memory Pool       :
+      Free Memory:                 0 bytes
+      Used Memory:                 0 bytes
+      Max Memory :                 0 bytes
+ Mime Decode Memory Pool   :
+      Free Memory:                 0 bytes
+      Used Memory:                 0 bytes
+      Max Memory :                 0 bytes
+ Http Gzip Memory Pool     :
+      Free Memory:                 0 bytes
+      Used Memory:                 0 bytes
+      Max Memory :                 0 bytes
+ Http Mime log Memory Pool :
+      Free Memory:                 0 bytes
+      Used Memory:                 0 bytes
+      Max Memory :                 0 bytes
+
+Heap Statistics of httpinspect:
+          Total Statistics:
+               Memory in use:              0 bytes
+                No of allocs:              0
+                 No of frees:              0
+===============================================================================
+
+Memory Statistics of Stream on: Wed Oct 21 16:56:35 2026
+
+Stream Session Statistics:
+            Total sessions: 0
+              TCP sessions: 0
+       Active TCP sessions: 0
+              UDP sessions: 0
+       Active UDP sessions: 0
+             ICMP sessions: 0
+      Active ICMP sessions: 0
+               IP sessions: 0
+        Active IP sessions: 0
+   TCP Memory Pool:
+        Free Memory:                     0 bytes
+        Used Memory:                     0 bytes
+        Max Memory :                     0 bytes
+   UDP Memory Pool:
+        Free Memory:                     0 bytes
+        Used Memory:                     0 bytes
+        Max Memory :                     0 bytes
+   ICMP Memory Pool:
+        Free Memory:                     0 bytes
+        Used Memory:                     0 bytes
+        Max Memory :                     0 bytes
+   IP Memory Pool:
+        Free Memory:                     0 bytes
+        Used Memory:                     0 bytes
+        Max Memory :                     0 bytes
+   Session Flow Memory Pool:
+        Free Memory:                     0 bytes
+        Used Memory:                     0 bytes
+        Max Memory :                     0 bytes
+
+Heap Statistics of stream:
+          Total Statistics:
+               Memory in use:              0 bytes
+                No of allocs:              0
+                 No of frees:              0
+===============================================================================
+
+Memory Statistics for File at:Wed Oct 21 16:56:35 2026
+
+Total buffers allocated:           0          
+Total buffers freed:               0          
+Total buffers released:            0          
+Total file mempool:                0          
+Total allocated file mempool:      0          
+Total freed file mempool:          0          
+Total released file mempool:       0          
+
+Heap Statistics of file:
+          Total Statistics:
+               Memory in use:              0 bytes
+                No of allocs:              0
+                 No of frees:              0
+===============================================================================
+Snort exiting
+APROVADO: exatamente um alerta de cada regra; controles sem alertas.
+SUCESSO: as tres regras passaram nos testes offline e ao vivo.
+Laboratorio pronto. Evidencias copiadas para a pasta evidencias/.
+Para liberar a RAM: limactl stop atividade-snort

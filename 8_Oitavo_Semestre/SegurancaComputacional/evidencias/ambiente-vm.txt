@@ -1,0 +1,2 @@
+NAME                   STATUS     SSH                VMTYPE    ARCH       CPUS    MEMORY    DISK     DIR
+atividade-logserver    Running    127.0.0.1:56421    vz        aarch64    2       2GiB      12GiB    ~/.lima/atividade-logserver

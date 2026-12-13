@@ -1,0 +1,907 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MITRE ATT&amp;CK — Design and Philosophy</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;family=JetBrains+Mono:wght@500;600&amp;display=swap" rel="stylesheet">
+<style>
+:root {
+  --ink: #111827;
+  --muted: #4B5563;
+  --body: #374151;
+  --accent: #C2410C;
+  --accent-soft: #FFF1E8;
+  --blue: #1D4ED8;
+  --blue-ink: #1E3A8A;
+  --blue-soft: #EFF6FF;
+  --panel: #F3F4F6;
+  --line: #E5E7EB;
+  --ease: cubic-bezier(.22, .8, .24, 1);
+  --ease-io: cubic-bezier(.65, 0, .35, 1);
+  --sans: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --disp: "Space Grotesk", Inter, system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: #0B0F17; overflow: hidden; }
+body { font-family: var(--sans); -webkit-font-smoothing: antialiased; }
+
+/* ---------- Palco escalável 1280×720 ---------- */
+.deck { position: fixed; inset: 0; cursor: default; }
+.stage {
+  position: absolute; left: 50%; top: 50%;
+  width: 1280px; height: 720px;
+  transform: translate(-50%, -50%) scale(var(--s, 1));
+  transform-origin: center;
+}
+
+/* ---------- Slides e transição entre eles ---------- */
+.slide {
+  position: absolute; inset: 0; overflow: hidden;
+  background: #FFFFFF; color: var(--ink);
+  opacity: 0; visibility: hidden;
+  transform: translateX(56px) scale(.985);
+  transition: opacity .5s var(--ease-io), transform .8s var(--ease), visibility 0s linear .8s;
+}
+.slide.is-past { transform: translateX(-56px) scale(.985); }
+.slide.is-active {
+  opacity: 1; visibility: visible; transform: none;
+  transition: opacity .55s var(--ease-io) .08s, transform .8s var(--ease) .04s, visibility 0s;
+}
+
+/* ---------- Animações de entrada dos elementos ---------- */
+.slide.is-active [data-a] {
+  animation-duration: .8s;
+  animation-timing-function: var(--ease);
+  animation-fill-mode: both;
+  animation-delay: calc(var(--base, 260ms) + var(--i, 0) * var(--step, 90ms));
+}
+.slide.is-active [data-a="rise"]   { animation-name: rise; }
+.slide.is-active [data-a="down"]   { animation-name: down; }
+.slide.is-active [data-a="left"]   { animation-name: from-left; }
+.slide.is-active [data-a="right"]  { animation-name: from-right; }
+.slide.is-active [data-a="pop"]    { animation-name: pop; animation-duration: .65s; }
+.slide.is-active [data-a="fade"]   { animation-name: fade; animation-duration: .7s; }
+.slide.is-active [data-a="grow-x"] { animation-name: grow-x; animation-duration: 1.3s; animation-timing-function: var(--ease-io); transform-origin: left center; }
+.slide.is-active [data-a="draw-x"]  { animation-name: draw-x;  animation-duration: .55s; animation-timing-function: var(--ease-io); }
+.slide.is-active [data-a="draw-y"]  { animation-name: draw-y;  animation-duration: .55s; animation-timing-function: var(--ease-io); }
+.slide.is-active [data-a="draw-up"] { animation-name: draw-up; animation-duration: .55s; animation-timing-function: var(--ease-io); }
+.slide.is-active [data-a="ignite"]  { animation-name: ignite;  animation-duration: 2.6s; animation-timing-function: ease-out; }
+.slide.is-active [data-a="outline"] { animation-name: outline; animation-duration: 2.6s; animation-timing-function: ease-out; }
+.slide.is-active [data-a="mark"]    { animation-name: mark; animation-duration: 1s; animation-timing-function: var(--ease-io); }
+.slide.is-active [data-a="type"] {
+  animation-name: type, caret;
+  animation-duration: 1.7s, 1s;
+  animation-timing-function: steps(50, end), step-end;
+  animation-iteration-count: 1, infinite;
+}
+.slide.is-active [data-a="pulse"] { animation-name: pop, pulse; animation-duration: .65s, 1.6s; animation-timing-function: var(--ease), ease-out; animation-delay: calc(var(--base, 260ms) + var(--i, 0) * var(--step, 90ms)), calc(var(--base, 260ms) + var(--i, 0) * var(--step, 90ms) + 900ms); }
+
+@keyframes rise       { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+@keyframes down       { from { opacity: 0; transform: translateY(-18px); } to { opacity: 1; transform: none; } }
+@keyframes from-left  { from { opacity: 0; transform: translateX(-28px); } to { opacity: 1; transform: none; } }
+@keyframes from-right { from { opacity: 0; transform: translateX(28px); } to { opacity: 1; transform: none; } }
+@keyframes pop        { from { opacity: 0; transform: scale(.9); } to { opacity: 1; transform: none; } }
+@keyframes fade       { from { opacity: 0; } to { opacity: 1; } }
+@keyframes grow-x     { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes draw-x  { from { clip-path: inset(-10px 100% -10px -10px); opacity: 0; } 12% { opacity: 1; } to { clip-path: inset(-10px -10px -10px -10px); opacity: 1; } }
+@keyframes draw-y  { from { clip-path: inset(-10px -10px 100% -10px); opacity: 0; } 12% { opacity: 1; } to { clip-path: inset(-10px -10px -10px -10px); opacity: 1; } }
+@keyframes draw-up { from { clip-path: inset(100% -10px -10px -10px); opacity: 0; } 12% { opacity: 1; } to { clip-path: inset(-10px -10px -10px -10px); opacity: 1; } }
+@keyframes ignite {
+  0%   { opacity: 0; transform: scale(.9); background: var(--panel); color: var(--body); box-shadow: 0 0 0 0 rgba(194, 65, 12, 0); }
+  30%  { opacity: 1; transform: none; background: var(--panel); color: var(--body); }
+  62%  { background: var(--panel); color: var(--body); box-shadow: 0 0 0 0 rgba(194, 65, 12, .5); }
+  78%  { background: var(--accent); color: #FFFFFF; }
+  100% { opacity: 1; transform: none; background: var(--accent); color: #FFFFFF; box-shadow: 0 0 0 14px rgba(194, 65, 12, 0); }
+}
+@keyframes outline {
+  0%   { opacity: 0; transform: scale(.9); background: var(--panel); border-color: var(--panel); }
+  30%  { opacity: 1; transform: none; background: var(--panel); border-color: var(--panel); }
+  70%  { background: var(--panel); border-color: var(--panel); }
+  100% { opacity: 1; transform: none; background: var(--blue-soft); border-color: var(--blue); }
+}
+@keyframes pulse { from { box-shadow: 0 0 0 0 rgba(194, 65, 12, .45); } to { box-shadow: 0 0 0 14px rgba(194, 65, 12, 0); } }
+@keyframes mark  { from { background-size: 0% 30%; } to { background-size: 100% 30%; } }
+@keyframes type  { from { width: 0; } to { width: 50ch; } }
+@keyframes caret { 0%, 100% { border-right-color: #FDBA74; } 50% { border-right-color: transparent; } }
+
+/* ---------- Capa: busca na matriz (evidência → tática → técnica) ---------- */
+.hx-matrix { position: relative; display: flex; gap: 6px; align-items: flex-start; }
+.hx-col { width: 31px; display: flex; flex-direction: column; gap: 5px; }
+.hx-col.is-dim { opacity: .28; }
+.hx-h { height: 24px; border-radius: 4px; background: #111827; }
+.hx-c { height: 18px; border-radius: 4px; background: #E5E7EB; }
+.hx-hot { background: var(--accent); }
+.hx-scan {
+  position: absolute; left: 182px; top: 95px; width: 37px; height: 24px; z-index: 2;
+  border: 2px solid var(--accent); border-radius: 6px; box-shadow: 0 0 0 4px rgba(194, 65, 12, .16);
+  opacity: 0; pointer-events: none;
+}
+.hx-line { position: relative; height: 20px; }
+.hx-line > span { position: absolute; top: 0; left: 0; white-space: nowrap; opacity: 0; }
+.hx-line > span.hx-pre { font: 600 11px/20px var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.hx-line > span.hx-name { left: 150px; font-size: 15px; line-height: 20px; font-weight: 600; color: var(--ink); }
+.hx-line > span.is-hit { color: var(--accent); }
+.hx-line > span.hx-done { opacity: 1; font-size: 15px; line-height: 20px; font-weight: 600; color: var(--accent); }
+.hx-row {
+  display: grid; grid-template-columns: 112px 1fr; align-items: center;
+  padding: 8px 14px; border-radius: 8px; background: var(--panel); border-left: 4px solid var(--accent);
+}
+.hx-row .k { display: flex; flex-direction: column; }
+.hx-row .k b { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--ink); }
+.hx-row .k i { font-style: normal; font-size: 12px; color: var(--muted); }
+.hx-row .v { font-size: 15px; font-weight: 600; color: var(--ink); }
+.hx-row .v .mono { display: inline-block; min-width: 84px; font-size: 13px; font-weight: 600; color: var(--accent); }
+
+.slide.is-active .hx-col.is-dim { animation: dim .6s var(--ease-io) var(--d1) both; }
+.slide.is-active .hx-hot { animation: pop .65s var(--ease) var(--d0) both, heat .9s var(--ease) var(--d1) both; }
+.slide.is-active .hx-scan { animation: scan 2700ms var(--ease-io) var(--d0) both; }
+.slide.is-active .hx-line > span { animation: flash var(--dur) linear var(--d0) both; }
+.slide.is-active .hx-line > span.hx-done { animation: rise .6s var(--ease) var(--d0) both; }
+@keyframes dim  { from { opacity: 1; } to { opacity: .28; } }
+@keyframes heat {
+  0%   { background: var(--from); box-shadow: 0 0 0 0 rgba(194, 65, 12, .55); }
+  35%  { background: var(--accent); }
+  100% { background: var(--accent); box-shadow: 0 0 0 12px rgba(194, 65, 12, 0); }
+}
+@keyframes flash { 0% { opacity: 0; transform: translateY(5px); } 18% { opacity: 1; transform: none; } 82% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes scan {
+  0%     { opacity: 0; left: -3px; top: -3px; height: 30px; }
+  3.7%   { opacity: 1; left: -3px; }
+  7.4%   { left: -3px; }
+  11.85% { left: 34px; }
+  14.8%  { left: 34px; }
+  19.26% { left: 71px; }
+  22.2%  { left: 71px; }
+  26.67% { left: 108px; }
+  29.6%  { left: 108px; }
+  34.07% { left: 145px; }
+  37.04% { left: 145px; }
+  41.48% { left: 182px; top: -3px; height: 30px; }
+  55.56% { top: -3px; height: 30px; }
+  61.1%  { top: 26px; height: 24px; }
+  64.8%  { top: 26px; }
+  69.26% { top: 49px; }
+  72.2%  { top: 49px; }
+  76.67% { top: 72px; }
+  79.6%  { top: 72px; }
+  84.07% { top: 95px; }
+  94.4%  { opacity: 1; top: 95px; }
+  100%   { opacity: 0; left: 182px; top: 95px; height: 24px; }
+}
+
+/* ---------- Componentes comuns ---------- */
+.sl { width: 1280px; height: 720px; padding: 56px 64px; display: flex; flex-direction: column; gap: 24px; }
+.chrome { display: flex; justify-content: space-between; font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
+.chrome > span:first-child { color: var(--muted); }
+.chrome > span:last-child { color: var(--accent); }
+.h2 { margin: 0; font-family: var(--disp); font-size: 46px; line-height: 1.1; font-weight: 600; letter-spacing: -.01em; }
+.pn { display: flex; justify-content: flex-end; font-size: 13px; color: var(--muted); }
+.disp { font-family: var(--disp); }
+.mono { font-family: var(--mono); }
+.eyebrow { font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.nowrap { white-space: nowrap; }
+.typed {
+  display: inline-block; overflow: hidden; white-space: nowrap; vertical-align: bottom;
+  width: 50ch; border-right: 2px solid transparent; padding-right: 2px;
+}
+.mark {
+  background-image: linear-gradient(#FFE1CC, #FFE1CC);
+  background-repeat: no-repeat; background-position: 0 88%; background-size: 100% 30%;
+}
+
+/* ---------- Interface da apresentação ---------- */
+.progress { position: fixed; left: 0; right: 0; bottom: 0; height: 3px; background: rgba(255, 255, 255, .08); z-index: 5; }
+.progress > i { display: block; height: 100%; background: var(--accent); transform-origin: left; transform: scaleX(0); transition: transform .8s var(--ease); }
+.hud {
+  position: fixed; left: 16px; bottom: 14px; z-index: 6;
+  padding: 8px 12px; border-radius: 8px; background: rgba(17, 24, 39, .88); color: #E5E7EB;
+  font: 500 12px/1.4 var(--sans); letter-spacing: .01em;
+  transition: opacity .6s ease; pointer-events: none;
+}
+.hud.is-hidden { opacity: 0; }
+.hud kbd { font: 600 11px/1 var(--mono); padding: 2px 5px; border-radius: 4px; background: rgba(255, 255, 255, .12); color: #FFFFFF; }
+.timer {
+  position: fixed; right: 16px; bottom: 14px; z-index: 6;
+  padding: 6px 10px; border-radius: 8px; background: rgba(17, 24, 39, .88); color: #E5E7EB;
+  font: 600 14px/1 var(--mono); letter-spacing: .04em; display: none;
+}
+.timer.is-on { display: block; }
+.timer[data-zone="ok"] { color: #86EFAC; }
+.timer[data-zone="warn"] { color: #FCD34D; }
+.timer[data-zone="over"] { color: #FCA5A5; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ---------- Movimento reduzido ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .slide, .slide.is-past { transform: none; transition: opacity .2s linear, visibility 0s linear .2s; }
+  .slide.is-active { transition: opacity .2s linear; }
+  .slide.is-active [data-a], .slide.is-active .hx-a { animation: none !important; }
+  .progress > i { transition: none; }
+}
+
+/* ---------- Impressão / PDF: um slide por página ---------- */
+@media print {
+  @page { size: 1280px 720px; margin: 0; }
+  html, body { height: auto; overflow: visible; background: #FFFFFF; }
+  .deck, .stage { position: static; transform: none !important; width: 1280px; height: auto; }
+  .slide { position: relative; opacity: 1 !important; visibility: visible !important; transform: none !important; transition: none !important; width: 1280px; height: 720px; break-after: page; page-break-after: always; }
+  .slide:last-of-type { break-after: auto; page-break-after: auto; }
+  .slide [data-a], .slide .hx-a { animation: none !important; }
+  .progress, .hud, .timer, .sr { display: none !important; }
+}
+</style>
+</head>
+<body>
+<div class="deck" id="deck">
+<main class="stage" id="stage" aria-roledescription="apresentação" aria-label="MITRE ATT&amp;CK — Design and Philosophy">
+
+<!-- ===================== 01 · Título ===================== -->
+<section class="slide" aria-roledescription="slide" aria-label="1 de 11: Título">
+  <div class="sl" style="flex-direction: row; gap: 56px; padding: 64px">
+    <div style="flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; justify-content: space-between">
+      <div class="eyebrow" data-a="fade" style="--i: 0; font-weight: 600; color: var(--accent); font-size: 14px">Seminário · Segurança Computacional</div>
+      <div style="display: flex; flex-direction: column; gap: 20px">
+        <h1 class="disp" data-a="rise" style="--i: 1; margin: 0; font-size: 92px; line-height: .95; font-weight: 700; letter-spacing: -.02em">MITRE ATT&amp;CK</h1>
+        <p class="disp" data-a="rise" style="--i: 2.5; margin: 0; font-size: 38px; line-height: 1.1; font-weight: 500; color: var(--body)">Design and Philosophy</p>
+        <p data-a="rise" style="--i: 4; margin: 0; max-width: 560px; font-size: 19px; line-height: 1.5; color: var(--muted)">Como e por que a MITRE construiu uma base de conhecimento sobre o comportamento real de atacantes.</p>
+      </div>
+      <div data-a="rise" style="--i: 6; display: flex; flex-direction: column; gap: 6px; font-size: 15px; line-height: 1.4; color: var(--muted)">
+        <div>Strom, Applebaum, Miller, Nickels, Pennington, Thomas — The MITRE Corporation</div>
+        <div>Publicado em 2018 · revisão de março de 2020</div>
+        <div style="margin-top: 14px; font-size: 18px; font-weight: 600; color: var(--ink)">Pedro Mariano dos Santos</div>
+        <div>Prof. Adriano Serckumecka</div>
+      </div>
+    </div>
+    <div role="img" aria-label="Exemplo de busca na matriz ATT&amp;CK: a evidência leva à tática Credential Access (TA0006), à técnica OS Credential Dumping (T1003) e à sub-técnica LSASS Memory (T1003.001)" style="width: 440px; display: flex; flex-direction: column; justify-content: center; gap: 14px">
+      <div data-a="rise" style="--i: 5; display: flex; flex-direction: column; gap: 6px; padding: 14px 18px; border-radius: 12px; background: #111827; color: #FFFFFF">
+        <div class="eyebrow" style="font-size: 11px; color: #FDBA74">Evidência observada</div>
+        <div class="mono" style="font-size: 15px; font-weight: 500">powershell.exe lê a memória do lsass.exe</div>
+      </div>
+      <div class="hx-line" id="hx-line"></div>
+      <div class="hx-matrix" id="hero-matrix"><div class="hx-scan hx-a" style="--d0: 1900ms"></div></div>
+      <div style="display: flex; flex-direction: column; gap: 6px; margin-top: 4px">
+        <div class="hx-row" data-a="rise" style="--base: 3200ms; --i: 0"><div class="k"><b>Tática</b><i>o porquê</i></div><div class="v"><span class="mono">TA0006</span>Credential Access</div></div>
+        <div class="hx-row" data-a="rise" style="--base: 4400ms; --i: 0"><div class="k"><b>Técnica</b><i>o como</i></div><div class="v"><span class="mono">T1003</span>OS Credential Dumping</div></div>
+        <div class="hx-row" data-a="rise" style="--base: 4800ms; --i: 0"><div class="k"><b>Sub-técnica</b><i>o detalhe</i></div><div class="v"><span class="mono">T1003.001</span>LSASS Memory</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== 02 · Problema ===================== -->
+<section class="slide" aria-roledescription="slide" aria-label="2 de 11: Um alerta sem contexto não diz nada">
+  <div class="sl" style="gap: 28px">
+    <div class="chrome" data-a="fade" style="--i: 0"><span>MITRE ATT&amp;CK · Design and Philosophy</span><span>Motivação</span></div>
+    <h2 class="h2" data-a="rise" style="--i: 1">Um alerta sem contexto não diz nada</h2>
+    <div data-a="rise" style="--i: 2.5; display: flex; flex-direction: column; gap: 14px; padding: 24px 28px; border-radius: 14px; background: var(--ink); color: #F9FAFB">
+      <div style="display: flex; align-items: center; gap: 12px; font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: #FDBA74">
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FDBA74" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 L22 20 H2 Z"></path><path d="M12 10 V14"></path><path d="M12 17 V17.5"></path></svg>
+        <span>Alerta · SOC</span>
+      </div>
+      <div class="mono" style="font-size: 24px; font-weight: 500"><span class="typed" data-a="type" style="--i: 4">powershell.exe abriu acesso à memória de lsass.exe</span></div>
+      <div data-a="fade" style="--i: 24; font-size: 18px; color: #D1D5DB">É grave? O que o invasor fez antes? O que ele vai fazer depois?</div>
+    </div>
+    <div style="flex: 1 1 auto; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px">
+      <div data-a="rise" style="--i: 26; display: flex; flex-direction: column; gap: 10px; padding: 24px; border-radius: 14px; background: var(--panel)">
+        <div class="eyebrow" style="font-weight: 600; color: var(--muted)">Alto nível demais</div>
+        <div class="disp" style="font-size: 24px; font-weight: 600">Cyber Kill Chain, STRIDE</div>
+        <div style="font-size: 17px; line-height: 1.45; color: var(--body)">Dizem qual é o objetivo do atacante, mas não qual ação concreta detectar.</div>
+      </div>
+      <div data-a="rise" style="--i: 29; display: flex; flex-direction: column; gap: 10px; padding: 22px; border-radius: 14px; background: var(--accent-soft); border: 2px solid var(--accent)">
+        <div class="eyebrow" style="font-weight: 600; color: var(--accent)">O que faltava</div>
+        <div class="disp" style="font-size: 24px; font-weight: 600">Uma linguagem comum</div>
+        <div style="font-size: 17px; line-height: 1.45; color: var(--body)">Para descrever o que o atacante faz depois de entrar na rede, entendida por ataque e defesa.</div>
+      </div>
+      <div data-a="rise" style="--i: 27.5; display: flex; flex-direction: column; gap: 10px; padding: 24px; border-radius: 14px; background: var(--panel)">
+        <div class="eyebrow" style="font-weight: 600; color: var(--muted)">Baixo nível demais</div>
+        <div class="disp" style="font-size: 24px; font-weight: 600">Bases de exploits e malware</div>
+        <div style="font-size: 17px; line-height: 1.45; color: var(--body)">Descrevem uma falha ou um arquivo específico, sem o contexto de quem usa e para quê.</div>
+      </div>
+    </div>
+    <div class="pn">02 / 11</div>
+  </div>
+</section>
+
+<!-- ===================== 03 · Origem ===================== -->
+<section class="slide" aria-roledescription="slide" aria-label="3 de 11: Nasceu num laboratório que assumia a invasão">
+  <div class="sl" style="gap: 28px">
+    <div class="chrome" data-a="fade" style="--i: 0"><span>MITRE ATT&amp;CK · Design and Philosophy</span><span>Origem</span></div>
+    <h2 class="h2" data-a="rise" style="--i: 1">Nasceu num laboratório que assumia a invasão</h2>
+    <div style="display: flex; gap: 40px">
+      <div data-a="left" style="--i: 2.5; flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 14px; padding: 28px 32px; border-radius: 14px; background: var(--accent-soft)">
+        <div class="eyebrow" style="font-weight: 600; color: var(--accent)">A métrica do projeto</div>
+        <div class="disp" style="font-size: 30px; line-height: 1.25; font-weight: 600">“Quão bem estamos detectando o comportamento documentado de adversários?”</div>
+      </div>
+      <div style="flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 16px; font-size: 18px; line-height: 1.45; color: var(--body)">
+        <div data-a="right" style="--i: 4; display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 700; color: var(--accent)">FMX</span><span>Laboratório vivo da MITRE: parte da rede corporativa real usada para testar detecção.</span></div>
+        <div data-a="right" style="--i: 5.5; display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 700; color: var(--accent)">“Assume breach”</span><span>Parte do princípio de que o invasor já está dentro.</span></div>
+        <div data-a="right" style="--i: 7; display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 700; color: var(--accent)">Dois times</span><span>Um emula grupos reais; o outro mede o que consegue detectar. Precisavam de um vocabulário comum.</span></div>
+      </div>
+    </div>
+    <div style="margin-top: auto; position: relative; display: flex; align-items: flex-start; gap: 16px; padding-top: 8px">
+      <div aria-hidden="true" data-a="grow-x" style="--i: 9; position: absolute; left: 8px; right: 8px; top: 15px; height: 2px; background: #D1D5DB"></div>
+      <div data-a="rise" style="--i: 10; position: relative; flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+        <div style="width: 16px; height: 16px; border-radius: 50%; background: #FFFFFF; border: 3px solid var(--muted)"></div>
+        <div class="disp" style="font-size: 26px; font-weight: 600">2010</div>
+        <div style="font-size: 15px; line-height: 1.4; color: var(--body)">Criação do ambiente FMX</div>
+      </div>
+      <div data-a="rise" style="--i: 11.5; position: relative; flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+        <div style="width: 16px; height: 16px; border-radius: 50%; background: #FFFFFF; border: 3px solid var(--muted)"></div>
+        <div class="disp" style="font-size: 26px; font-weight: 600">2013</div>
+        <div style="font-size: 15px; line-height: 1.4; color: var(--body)">Primeiro modelo, focado em Windows</div>
+      </div>
+      <div data-a="rise" style="--i: 13; position: relative; flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+        <div data-a="pulse" style="--i: 13; width: 16px; height: 16px; border-radius: 50%; background: var(--accent)"></div>
+        <div class="disp" style="font-size: 26px; font-weight: 600; color: var(--accent)">2015</div>
+        <div style="font-size: 15px; line-height: 1.4; color: var(--body)">Versão pública: 96 técnicas em 9 táticas</div>
+      </div>
+      <div data-a="rise" style="--i: 14.5; position: relative; flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+        <div style="width: 16px; height: 16px; border-radius: 50%; background: #FFFFFF; border: 3px solid var(--muted)"></div>
+        <div class="disp" style="font-size: 26px; font-weight: 600">2017</div>
+        <div style="font-size: 15px; line-height: 1.4; color: var(--body)">Linux e macOS, <span class="nowrap">PRE-ATT&amp;CK</span> e Mobile</div>
+      </div>
+      <div data-a="rise" style="--i: 16; position: relative; flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+        <div style="width: 16px; height: 16px; border-radius: 50%; background: #FFFFFF; border: 3px solid var(--muted)"></div>
+        <div class="disp" style="font-size: 26px; font-weight: 600">2019</div>
+        <div style="font-size: 15px; line-height: 1.4; color: var(--body)">Nuvem e a tática Impact</div>
+      </div>
+      <div data-a="rise" style="--i: 17.5; position: relative; flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+        <div style="width: 16px; height: 16px; border-radius: 50%; background: #FFFFFF; border: 3px solid var(--muted)"></div>
+        <div class="disp" style="font-size: 26px; font-weight: 600">2020</div>
+        <div style="font-size: 15px; line-height: 1.4; color: var(--body)">ICS e subtécnicas</div>
+      </div>
+    </div>
+    <div class="pn">03 / 11</div>
+  </div>
+</section>
+
+<!-- ===================== 04 · TTPs ===================== -->
+<section class="slide" aria-roledescription="slide" aria-label="4 de 11: Quatro níveis, do porquê ao como" style="--step: 110ms">
+  <div class="sl">
+    <div class="chrome" data-a="fade" style="--i: 0"><span>MITRE ATT&amp;CK · Design and Philosophy</span><span>O modelo</span></div>
+    <h2 class="h2" data-a="rise" style="--i: 1">Quatro níveis: do porquê ao como</h2>
+    <div style="flex: 1 1 auto; display: flex; flex-direction: column; justify-content: center; gap: 18px">
+      <div data-a="left" style="--i: 3; display: flex; align-items: stretch; gap: 16px">
+        <div style="width: 250px; flex: 0 0 auto; display: flex; flex-direction: column; justify-content: center; gap: 2px">
+          <div class="disp" style="font-size: 28px; font-weight: 600">Tática</div>
+          <div style="font-size: 15px; color: var(--muted)">o porquê: objetivo</div>
+        </div>
+        <div style="flex: 1 1 auto; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 24px; border-radius: 12px; background: var(--panel)">
+          <span style="font-size: 21px; font-weight: 600">Credential Access</span>
+          <span class="mono" style="font-size: 17px; color: var(--muted)">TA0006</span>
+        </div>
+      </div>
+      <div data-a="left" style="--i: 5; display: flex; align-items: stretch; gap: 16px; margin-left: 56px">
+        <div style="width: 250px; flex: 0 0 auto; display: flex; flex-direction: column; justify-content: center; gap: 2px">
+          <div class="disp" style="font-size: 28px; font-weight: 600">Técnica</div>
+          <div style="font-size: 15px; color: var(--muted)">o como: meio de atingir</div>
+        </div>
+        <div style="flex: 1 1 auto; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 24px; border-radius: 12px; background: var(--panel)">
+          <span style="font-size: 21px; font-weight: 600">OS Credential Dumping</span>
+          <span class="mono" style="font-size: 17px; color: var(--muted)">T1003</span>
+        </div>
+      </div>
+      <div data-a="left" style="--i: 7; display: flex; align-items: stretch; gap: 16px; margin-left: 112px">
+        <div style="width: 250px; flex: 0 0 auto; display: flex; flex-direction: column; justify-content: center; gap: 2px">
+          <div class="disp" style="font-size: 28px; font-weight: 600">Subtécnica</div>
+          <div style="font-size: 15px; color: var(--muted)">o como, mais específico</div>
+        </div>
+        <div style="flex: 1 1 auto; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 24px; border-radius: 12px; background: var(--panel)">
+          <span style="font-size: 21px; font-weight: 600">LSASS Memory</span>
+          <span class="mono" style="font-size: 17px; color: var(--muted)">T1003.001</span>
+        </div>
+      </div>
+      <div data-a="left" style="--i: 9.5; display: flex; align-items: stretch; gap: 16px; margin-left: 168px">
+        <div style="width: 250px; flex: 0 0 auto; display: flex; flex-direction: column; justify-content: center; gap: 2px">
+          <div class="disp" style="font-size: 28px; font-weight: 600; color: var(--accent)">Procedimento</div>
+          <div style="font-size: 15px; color: var(--muted)">o que um grupo fez de fato</div>
+        </div>
+        <div data-a="pulse" style="--i: 9.5; flex: 1 1 auto; display: flex; align-items: center; padding: 16px 24px; border-radius: 12px; background: var(--accent-soft); border: 2px solid var(--accent)">
+          <span style="font-size: 19px; line-height: 1.4; font-weight: 500">APT28 usa PowerShell para injetar código no lsass.exe e extrair credenciais da memória</span>
+        </div>
+      </div>
+    </div>
+    <div data-a="rise" style="--i: 13; display: flex; align-items: center; gap: 12px; padding: 16px 24px; border-radius: 12px; border: 1px solid var(--line); font-size: 17px; line-height: 1.4; color: var(--body)">
+      <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1D4ED8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: 0 0 auto"><circle cx="12" cy="12" r="9"></circle><path d="M12 11 V16"></path><path d="M12 8 V8.5"></path></svg>
+      <span>Um procedimento pode combinar várias técnicas: aqui, <b>PowerShell</b> + <b>Process Injection</b> + <b>LSASS Memory</b>. Subtécnicas entraram em 2020 para nivelar a abstração.</span>
+    </div>
+    <div class="pn">04 / 11</div>
+  </div>
+</section>
+
+<!-- ===================== 05 · Matriz ===================== -->
+<section class="slide" aria-roledescription="slide" aria-label="5 de 11: A matriz, táticas nas colunas e técnicas nas células">
+  <div class="sl">
+    <div class="chrome" data-a="fade" style="--i: 0"><span>MITRE ATT&amp;CK · Design and Philosophy</span><span>O modelo</span></div>
+    <h2 class="h2" data-a="rise" style="--i: 1">A matriz: táticas nas colunas, técnicas nas células</h2>
+    <div id="matrix" style="display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 6px; align-items: start"></div>
+    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 32px; font-size: 16px; color: var(--body)">
+      <div data-a="fade" style="--i: 22; display: flex; align-items: center; gap: 10px"><span aria-hidden="true" style="width: 20px; height: 20px; border-radius: 4px; background: var(--accent)"></span><span>Exemplo da apresentação: OS Credential Dumping (T1003)</span></div>
+      <div data-a="fade" style="--i: 25; display: flex; align-items: center; gap: 10px"><span aria-hidden="true" style="width: 20px; height: 20px; border-radius: 4px; background: var(--blue-soft); border: 2px solid var(--blue)"></span><span>Mesma técnica em mais de uma tática: táticas funcionam como tags</span></div>
+    </div>
+    <div style="flex: 1 1 auto; display: flex; align-items: flex-end; justify-content: space-between; gap: 24px">
+      <div data-a="rise" style="--i: 27; display: flex; flex-direction: column; gap: 4px; font-size: 16px; line-height: 1.4; color: var(--body)">
+        <div><b style="color: var(--ink)">Domínios:</b> Enterprise (Windows, macOS, Linux, nuvem) · Mobile (Android, iOS) · ICS</div>
+        <div style="font-size: 14px; color: var(--muted)">Recorte ilustrativo da matriz Enterprise de março de 2020 (12 táticas). A matriz completa tem centenas de técnicas.</div>
+      </div>
+      <div style="flex: 0 0 auto; font-size: 13px; color: var(--muted)">05 / 11</div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== 06 · Objetos ===================== -->
+<section class="slide" aria-roledescription="slide" aria-label="6 de 11: Cinco objetos, ligados por relações" style="--step: 120ms">
+  <div style="position: relative; width: 1280px; height: 720px">
+    <svg data-a="draw-y" style="--i: 15; position: absolute; left: 464px; top: 264px; width: 8px; height: 79px; overflow: visible; fill: none; stroke: #6B7280; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round" role="img" aria-label="De Mitigação para Técnica: previne" width="8" height="79" viewBox="0 0 8 79" preserveAspectRatio="none"><defs><marker id="ah-1" orient="auto" markerWidth="5" markerHeight="5" refX="2" refY="2" overflow="visible"><path d="M0 0 L4 2 L0 4 Z" fill="#6B7280" stroke="none"></path></marker></defs><path d="M 4 0 L 4 75" marker-end="url(#ah-1)"></path></svg>
+    <svg data-a="draw-x" style="--i: 8; position: absolute; left: 280px; top: 392px; width: 79px; height: 8px; overflow: visible; fill: none; stroke: #6B7280; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round" role="img" aria-label="De Grupo para Técnica: usa" width="79" height="8" viewBox="0 0 79 8" preserveAspectRatio="none"><defs><marker id="ah-2" orient="auto" markerWidth="5" markerHeight="5" refX="2" refY="2" overflow="visible"><path d="M0 0 L4 2 L0 4 Z" fill="#6B7280" stroke="none"></path></marker></defs><path d="M 0 4 L 75 4" marker-end="url(#ah-2)"></path></svg>
+    <svg data-a="draw-x" style="--i: 9.5; position: absolute; left: 576px; top: 392px; width: 79px; height: 8px; overflow: visible; fill: none; stroke: #6B7280; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round" role="img" aria-label="De Técnica para Tática: atinge" width="79" height="8" viewBox="0 0 79 8" preserveAspectRatio="none"><defs><marker id="ah-3" orient="auto" markerWidth="5" markerHeight="5" refX="2" refY="2" overflow="visible"><path d="M0 0 L4 2 L0 4 Z" fill="#6B7280" stroke="none"></path></marker></defs><path d="M 0 4 L 75 4" marker-end="url(#ah-3)"></path></svg>
+    <svg data-a="draw-up" style="--i: 11; position: absolute; left: 464px; top: 449px; width: 8px; height: 79px; overflow: visible; fill: none; stroke: #6B7280; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round" role="img" aria-label="De Software para Técnica: implementa" width="8" height="79" viewBox="0 0 8 79" preserveAspectRatio="none"><defs><marker id="ah-4" orient="auto" markerWidth="5" markerHeight="5" refX="2" refY="2" overflow="visible"><path d="M0 0 L4 2 L0 4 Z" fill="#6B7280" stroke="none"></path></marker></defs><path d="M 4 79 L 4 4" marker-end="url(#ah-4)"></path></svg>
+    <svg data-a="draw-y" style="--i: 12.5; position: absolute; left: 168px; top: 448px; width: 8px; height: 132px; overflow: visible; fill: none; stroke: #6B7280; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round" aria-hidden="true" width="8" height="132" viewBox="0 0 8 132" preserveAspectRatio="none"><path d="M 4 0 L 4 132"></path></svg>
+    <svg data-a="draw-x" style="--i: 13.5; position: absolute; left: 172px; top: 576px; width: 187px; height: 8px; overflow: visible; fill: none; stroke: #6B7280; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round" role="img" aria-label="De Grupo para Software: usa" width="187" height="8" viewBox="0 0 187 8" preserveAspectRatio="none"><defs><marker id="ah-5" orient="auto" markerWidth="5" markerHeight="5" refX="2" refY="2" overflow="visible"><path d="M0 0 L4 2 L0 4 Z" fill="#6B7280" stroke="none"></path></marker></defs><path d="M 0 4 L 183 4" marker-end="url(#ah-5)"></path></svg>
+
+    <div class="chrome" data-a="fade" style="--i: 0; position: absolute; left: 64px; top: 56px; width: 1152px"><span>MITRE ATT&amp;CK · Design and Philosophy</span><span>O modelo</span></div>
+    <h2 class="h2" data-a="rise" style="--i: 1; position: absolute; left: 64px; top: 92px; width: 1152px; line-height: 52px">Cinco objetos, ligados por relações</h2>
+
+    <div data-a="pop" style="--i: 5; position: absolute; left: 360px; top: 168px; width: 216px; height: 96px; padding: 8px; display: flex; align-items: center; justify-content: center; text-align: center; border-radius: 12px; background: #ECFDF5; border: 2px solid #047857; color: #064E3B; font-size: 16px; line-height: 21px"><span><span class="eyebrow" style="font-size: 12px">Mitigação</span><br><b>Credential Access Protection</b><br><span class="mono" style="font-size: 14px">M1043</span></span></div>
+    <div data-a="pop" style="--i: 2; position: absolute; left: 64px; top: 344px; width: 216px; height: 104px; padding: 8px; display: flex; align-items: center; justify-content: center; text-align: center; border-radius: 12px; background: var(--blue-soft); border: 2px solid var(--blue); color: var(--blue-ink); font-size: 16px; line-height: 21px"><span><span class="eyebrow" style="font-size: 12px">Grupo</span><br><b>APT28</b><br><span class="mono" style="font-size: 14px">G0007</span></span></div>
+    <div data-a="pulse" style="--i: 3; position: absolute; left: 360px; top: 344px; width: 216px; height: 104px; padding: 8px; display: flex; align-items: center; justify-content: center; text-align: center; border-radius: 12px; background: var(--accent); color: #FFFFFF; font-size: 16px; line-height: 21px"><span><span class="eyebrow" style="font-size: 12px">Técnica / Subtécnica</span><br><b>LSASS Memory</b><br><span class="mono" style="font-size: 14px">T1003.001</span></span></div>
+    <div data-a="pop" style="--i: 4; position: absolute; left: 656px; top: 344px; width: 216px; height: 104px; padding: 8px; display: flex; align-items: center; justify-content: center; text-align: center; border-radius: 12px; background: var(--ink); color: #FFFFFF; font-size: 16px; line-height: 21px"><span><span class="eyebrow" style="font-size: 12px">Tática</span><br><b>Credential Access</b><br><span class="mono" style="font-size: 14px">TA0006</span></span></div>
+    <div data-a="pop" style="--i: 6; position: absolute; left: 360px; top: 528px; width: 216px; height: 104px; padding: 8px; display: flex; align-items: center; justify-content: center; text-align: center; border-radius: 12px; background: var(--panel); border: 2px solid #6B7280; color: var(--ink); font-size: 16px; line-height: 21px"><span><span class="eyebrow" style="font-size: 12px">Software</span><br><b>Mimikatz</b><br><span class="mono" style="font-size: 14px">S0002</span></span></div>
+
+    <div data-a="right" style="--i: 17; position: absolute; left: 936px; top: 168px; width: 280px; height: 464px; padding: 24px; display: flex; flex-direction: column; gap: 18px; border-radius: 14px; background: var(--panel); font-size: 15px; line-height: 1.45; color: var(--body)">
+      <div style="display: flex; flex-direction: column; gap: 6px">
+        <div class="eyebrow" style="font-size: 12px; color: var(--accent)">Exemplo do artigo</div>
+        <div style="font-size: 17px; color: var(--ink)">O APT28 usa o Mimikatz, que implementa o dump da memória do LSASS, para obter credenciais.</div>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 6px">
+        <div class="eyebrow" style="font-size: 12px; color: var(--muted)">Software</div>
+        <div><b>Tool:</b> legítimo ou público (PsExec, Mimikatz, net). <b>Malware:</b> feito para atacar (PlugX).</div>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 6px">
+        <div class="eyebrow" style="font-size: 12px; color: var(--muted)">Identificadores</div>
+        <div class="mono" style="font-size: 14px; line-height: 1.6; color: var(--ink)">TA#### tática<br>T#### técnica<br>T####.### subtécnica<br>G#### grupo<br>S#### software<br>M#### mitigação</div>
+      </div>
+    </div>
+
+    <div data-a="fade" style="--i: 15.5; position: absolute; left: 480px; top: 294px; width: 66px; text-align: center; font-size: 15px; line-height: 18px; font-weight: 600; color: var(--body)">previne</div>
+    <div data-a="fade" style="--i: 8.5; position: absolute; left: 302px; top: 368px; width: 36px; text-align: center; font-size: 15px; line-height: 18px; font-weight: 600; color: var(--body)">usa</div>
+    <div data-a="fade" style="--i: 10; position: absolute; left: 588px; top: 368px; width: 56px; text-align: center; font-size: 15px; line-height: 18px; font-weight: 600; color: var(--body)">atinge</div>
+    <div data-a="fade" style="--i: 11.5; position: absolute; left: 480px; top: 480px; width: 92px; text-align: center; font-size: 15px; line-height: 18px; font-weight: 600; color: var(--body)">implementa</div>
+    <div data-a="fade" style="--i: 14; position: absolute; left: 302px; top: 552px; width: 36px; text-align: center; font-size: 15px; line-height: 18px; font-weight: 600; color: var(--body)">usa</div>
+    <div style="position: absolute; left: 1136px; top: 650px; width: 80px; text-align: right; font-size: 13px; line-height: 16px; color: var(--muted)">06 / 11</div>
+  </div>
+</section>
+
+<!-- ===================== 07 · Pilares ===================== -->
+<section class="slide" aria-roledescription="slide" aria-label="7 de 11: Três ideias sustentam o design" style="--step: 120ms">
+  <div class="sl" style="gap: 28px">
+    <div class="chrome" data-a="fade" style="--i: 0"><span>MITRE ATT&amp;CK · Design and Philosophy</span><span>Filosofia</span></div>
+    <h2 class="h2" data-a="rise" style="--i: 1">Três ideias sustentam o design</h2>
+    <div style="flex: 1 1 auto; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px">
+      <div data-a="rise" style="--i: 3; display: flex; flex-direction: column; gap: 16px; padding: 32px 28px; border-radius: 16px; background: var(--panel)">
+        <div class="disp" style="font-size: 64px; line-height: 1; font-weight: 700; color: #6B7280">01</div>
+        <div class="disp" style="font-size: 28px; line-height: 1.15; font-weight: 600">Perspectiva do adversário</div>
+        <div style="font-size: 18px; line-height: 1.5; color: var(--body)">Descreve o que o atacante faz, não o que o defensor quer. Troca “o que aconteceu?” por “o que pode acontecer?”.</div>
+        <div style="margin-top: auto; font-size: 15px; line-height: 1.45; color: var(--muted)">Em contraste com CIA, CVSS e DREAD, que partem da defesa ou do risco.</div>
+      </div>
+      <div data-a="rise" style="--i: 5; display: flex; flex-direction: column; gap: 16px; padding: 32px 28px; border-radius: 16px; background: var(--panel)">
+        <div class="disp" style="font-size: 64px; line-height: 1; font-weight: 700; color: #6B7280">02</div>
+        <div class="disp" style="font-size: 28px; line-height: 1.15; font-weight: 600">Uso empírico</div>
+        <div style="font-size: 18px; line-height: 1.5; color: var(--body)">Entra o que foi visto em ataques reais: relatórios de inteligência, conferências, amostras de malware, contribuições da comunidade.</div>
+        <div style="margin-top: auto; font-size: 15px; line-height: 1.45; color: var(--muted)">Fontes precisam ser confiáveis e rastreáveis. Vazamentos e dados classificados ficam de fora.</div>
+      </div>
+      <div data-a="rise" style="--i: 7; display: flex; flex-direction: column; gap: 16px; padding: 30px 26px; border-radius: 16px; background: var(--accent-soft); border: 2px solid var(--accent)">
+        <div class="disp" style="font-size: 64px; line-height: 1; font-weight: 700; color: var(--accent)">03</div>
+        <div class="disp" style="font-size: 28px; line-height: 1.15; font-weight: 600">Abstração de nível médio</div>
+        <div style="font-size: 18px; line-height: 1.5; color: var(--body)">Concreto o bastante para virar uma regra de detecção; geral o bastante para não depender de uma ferramenta.</div>
+        <div data-a="fade" style="--i: 10; margin-top: auto; font-size: 15px; font-weight: 600; color: #9A3412">O argumento central do artigo →</div>
+      </div>
+    </div>
+    <div class="pn">07 / 11</div>
+  </div>
+</section>
+
+<!-- ===================== 08 · Abstração ===================== -->
+<section class="slide" aria-roledescription="slide" aria-label="8 de 11: Nem alto demais, nem baixo demais" style="--step: 110ms">
+  <div class="sl" style="gap: 28px">
+    <div class="chrome" data-a="fade" style="--i: 0"><span>MITRE ATT&amp;CK · Design and Philosophy</span><span>Filosofia</span></div>
+    <h2 class="h2" data-a="rise" style="--i: 1">Nem alto demais, nem baixo demais</h2>
+    <div style="flex: 1 1 auto; display: flex; gap: 40px">
+      <div style="flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 12px">
+        <div data-a="down" style="--i: 3; display: flex; flex-direction: column; gap: 6px; padding: 22px 28px; border-radius: 14px; background: var(--panel)">
+          <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 16px">
+            <span class="disp" style="font-size: 24px; font-weight: 600">Cyber Kill Chain, STRIDE</span>
+            <span class="eyebrow" style="color: var(--muted)">Alto nível</span>
+          </div>
+          <div style="font-size: 17px; line-height: 1.45; color: var(--body)">Explicam o processo e os objetivos, mas não qual ação detectar.</div>
+        </div>
+        <div data-a="pulse" style="--i: 6; display: flex; flex-direction: column; gap: 6px; padding: 26px 28px; border-radius: 14px; background: var(--accent); color: #FFFFFF">
+          <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 16px">
+            <span class="disp" style="font-size: 30px; font-weight: 700">MITRE ATT&amp;CK</span>
+            <span class="eyebrow">Nível médio</span>
+          </div>
+          <div style="font-size: 17px; line-height: 1.45">Cada ação do atacante ligada a fontes de dados, detecção e mitigação.</div>
+        </div>
+        <div data-a="rise" style="--i: 4; display: flex; flex-direction: column; gap: 6px; padding: 22px 28px; border-radius: 14px; background: var(--panel)">
+          <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 16px">
+            <span class="disp" style="font-size: 24px; font-weight: 600">Bases de exploits e malware</span>
+            <span class="eyebrow" style="color: var(--muted)">Baixo nível</span>
+          </div>
+          <div style="font-size: 17px; line-height: 1.45; color: var(--body)">Detalham falhas e arquivos, sem dizer quem usa, quando e para quê.</div>
+        </div>
+      </div>
+      <div data-a="right" style="--i: 9; width: 420px; flex: 0 0 auto; display: flex; flex-direction: column; gap: 18px; padding: 28px; border-radius: 16px; border: 1px solid var(--line)">
+        <div class="eyebrow" style="color: var(--blue)">Exemplo de evolução · 2019</div>
+        <div class="disp" style="font-size: 28px; line-height: 1.15; font-weight: 600">A tática Impact</div>
+        <div style="font-size: 17px; line-height: 1.5; color: var(--body)">Ransomware, wipers e DDoS atacam <b>integridade</b> e <b>disponibilidade</b>. Com Impact, o modelo passa a cobrir a tríade CIA inteira.</div>
+        <div data-a="rise" style="--i: 11; display: flex; flex-direction: column; gap: 10px; margin-top: auto; padding: 18px; border-radius: 12px; background: var(--blue-soft); font-size: 16px; line-height: 1.45; color: var(--blue-ink)">
+          <div style="font-weight: 700">A intenção define a tática</div>
+          <div>Apagar arquivos para esconder rastros → <b class="nowrap">Defense Evasion</b></div>
+          <div>Apagar arquivos para destruir → <b>Impact</b></div>
+        </div>
+      </div>
+    </div>
+    <div class="pn">08 / 11</div>
+  </div>
+</section>
+
+<!-- ===================== 09 · Metodologia ===================== -->
+<section class="slide" aria-roledescription="slide" aria-label="9 de 11: O que vira técnica?">
+  <div class="sl" style="gap: 20px">
+    <div class="chrome" data-a="fade" style="--i: 0"><span>MITRE ATT&amp;CK · Design and Philosophy</span><span>Metodologia</span></div>
+    <h2 class="h2" data-a="rise" style="--i: 1">O que vira técnica?</h2>
+    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+      <span data-a="fade" style="--i: 2; margin-right: 8px; font-size: 15px; color: var(--muted)">Critérios avaliados:</span>
+      <span data-a="pop" style="--i: 2.6; padding: 6px 14px; border-radius: 999px; background: var(--panel); font-size: 15px; font-weight: 600">Objetivo</span>
+      <span data-a="pop" style="--i: 3.2; padding: 6px 14px; border-radius: 999px; background: var(--panel); font-size: 15px; font-weight: 600">Ações</span>
+      <span data-a="pop" style="--i: 3.8; padding: 6px 14px; border-radius: 999px; background: var(--panel); font-size: 15px; font-weight: 600">Uso</span>
+      <span data-a="pop" style="--i: 4.4; padding: 6px 14px; border-radius: 999px; background: var(--panel); font-size: 15px; font-weight: 600">Requisitos</span>
+      <span data-a="pop" style="--i: 5; padding: 6px 14px; border-radius: 999px; background: var(--accent-soft); color: #9A3412; font-size: 15px; font-weight: 600">Detecção</span>
+      <span data-a="pop" style="--i: 5.6; padding: 6px 14px; border-radius: 999px; background: var(--accent-soft); color: #9A3412; font-size: 15px; font-weight: 600">Mitigação</span>
+    </div>
+    <div style="flex: 1 1 auto; display: grid; grid-template-columns: 180px minmax(0, 1fr) minmax(0, 1fr); column-gap: 16px; row-gap: 10px; align-content: start; font-size: 17px; line-height: 1.4">
+      <div></div>
+      <div class="disp" data-a="down" style="--i: 7; padding: 10px 18px; border-radius: 10px; background: var(--ink); color: #FFFFFF; font-size: 22px; font-weight: 600">Process Injection</div>
+      <div class="disp" data-a="down" style="--i: 8; padding: 10px 18px; border-radius: 10px; background: var(--ink); color: #FFFFFF; font-size: 22px; font-weight: 600">SQL Injection</div>
+
+      <div data-a="fade" style="--i: 10; padding: 10px 0; font-weight: 700; color: var(--muted)">Natureza</div>
+      <div data-a="rise" style="--i: 10.5; padding: 10px 18px; border-bottom: 1px solid var(--line); color: var(--body)">Funcionalidade legítima do sistema, abusada para esconder código</div>
+      <div data-a="rise" style="--i: 11; padding: 10px 18px; border-bottom: 1px solid var(--line); color: var(--body)">Exploração de uma falha de código em aplicação web</div>
+
+      <div data-a="fade" style="--i: 13; padding: 10px 0; font-weight: 700; color: var(--muted)">Variações</div>
+      <div data-a="rise" style="--i: 13.5; padding: 10px 18px; border-bottom: 1px solid var(--line); color: var(--body)">Muitas (DLL, carga reflexiva, hollowing…), com detecções diferentes</div>
+      <div data-a="rise" style="--i: 14; padding: 10px 18px; border-bottom: 1px solid var(--line); color: var(--body)">Muitas entradas, mas detectadas e mitigadas do mesmo jeito</div>
+
+      <div data-a="fade" style="--i: 16; padding: 10px 0; font-weight: 700; color: var(--muted)">Uso</div>
+      <div data-a="rise" style="--i: 16.5; padding: 10px 18px; border-bottom: 1px solid var(--line); color: var(--body)">Muitos grupos, em malware, scripts e ferramentas</div>
+      <div data-a="rise" style="--i: 17; padding: 10px 18px; border-bottom: 1px solid var(--line); color: var(--body)">Sobretudo acesso inicial a servidores expostos</div>
+
+      <div data-a="fade" style="--i: 20; padding: 14px 0; font-weight: 700; color: var(--ink)">Decisão</div>
+      <div data-a="pulse" style="--i: 20.5; display: flex; flex-direction: column; gap: 4px; padding: 14px 18px; border-radius: 10px; background: var(--accent-soft); border: 2px solid var(--accent)">
+        <span style="font-weight: 700">Técnica própria, com subtécnicas</span>
+        <span style="font-size: 15px; color: var(--body)"><span class="mono">T1055</span> · Defense Evasion + Privilege Escalation</span>
+      </div>
+      <div data-a="pop" style="--i: 23; display: flex; flex-direction: column; gap: 4px; padding: 14px 18px; border-radius: 10px; background: var(--blue-soft); border: 2px solid var(--blue)">
+        <span style="font-weight: 700">Só um detalhe de Exploit Public-Facing Application</span>
+        <span style="font-size: 15px; color: var(--body)"><span class="mono">T1190</span> · Initial Access · detalhes ficam com CAPEC, CWE, OWASP</span>
+      </div>
+    </div>
+    <div style="display: flex; align-items: center; justify-content: space-between; gap: 24px">
+      <div class="disp" data-a="rise" style="--i: 27; font-size: 24px; font-weight: 600">Pergunta-chave: <span style="color: var(--accent)">isso muda o que o defensor precisa fazer?</span></div>
+      <div style="flex: 0 0 auto; font-size: 13px; color: var(--muted)">09 / 11</div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== 10 · Usos ===================== -->
+<section class="slide" aria-roledescription="slide" aria-label="10 de 11: Para que serve, e para que não serve">
+  <div class="sl">
+    <div class="chrome" data-a="fade" style="--i: 0"><span>MITRE ATT&amp;CK · Design and Philosophy</span><span>Na prática</span></div>
+    <h2 class="h2" data-a="rise" style="--i: 1">Para que serve, e para que não serve</h2>
+    <div style="flex: 1 1 auto; display: flex; gap: 32px">
+      <div style="flex: 1 1 0; min-width: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(0, 1fr)); gap: 14px">
+        <div data-a="pop" style="--i: 3; display: flex; flex-direction: column; justify-content: center; gap: 6px; padding: 18px 22px; border-radius: 12px; background: var(--panel)">
+          <div style="font-size: 20px; font-weight: 700">Emulação de adversário</div>
+          <div style="font-size: 16px; line-height: 1.4; color: var(--body)">Recriar um grupo real para testar a defesa</div>
+        </div>
+        <div data-a="pop" style="--i: 4; display: flex; flex-direction: column; justify-content: center; gap: 6px; padding: 18px 22px; border-radius: 12px; background: var(--panel)">
+          <div style="font-size: 20px; font-weight: 700">Red team</div>
+          <div style="font-size: 16px; line-height: 1.4; color: var(--body)">Planejar operações e evitar defesas</div>
+        </div>
+        <div data-a="pop" style="--i: 5; display: flex; flex-direction: column; justify-content: center; gap: 6px; padding: 18px 22px; border-radius: 12px; background: var(--panel)">
+          <div style="font-size: 20px; font-weight: 700">Analíticas comportamentais</div>
+          <div style="font-size: 16px; line-height: 1.4; color: var(--body)">Detectar o comportamento, não só a assinatura</div>
+        </div>
+        <div data-a="pop" style="--i: 6; display: flex; flex-direction: column; justify-content: center; gap: 6px; padding: 18px 22px; border-radius: 12px; background: var(--panel)">
+          <div style="font-size: 20px; font-weight: 700">Lacunas defensivas</div>
+          <div style="font-size: 16px; line-height: 1.4; color: var(--body)">Achar pontos cegos e priorizar investimento</div>
+        </div>
+        <div data-a="pop" style="--i: 7; display: flex; flex-direction: column; justify-content: center; gap: 6px; padding: 18px 22px; border-radius: 12px; background: var(--panel)">
+          <div style="font-size: 20px; font-weight: 700">Maturidade de SOC</div>
+          <div style="font-size: 16px; line-height: 1.4; color: var(--body)">Medir detecção, análise e resposta</div>
+        </div>
+        <div data-a="pop" style="--i: 8; display: flex; flex-direction: column; justify-content: center; gap: 6px; padding: 18px 22px; border-radius: 12px; background: var(--panel)">
+          <div style="font-size: 20px; font-weight: 700">Inteligência de ameaças</div>
+          <div style="font-size: 16px; line-height: 1.4; color: var(--body)">“Qual é minha postura contra o APT3?”</div>
+        </div>
+      </div>
+      <div style="width: 440px; flex: 0 0 auto; display: flex; flex-direction: column; gap: 12px">
+        <div data-a="right" style="--i: 11; flex: 1 1 0; display: flex; align-items: center; gap: 16px; padding: 20px 24px; border-radius: 12px; background: var(--accent-soft)">
+          <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#C2410C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: 0 0 auto"><path d="M12 3 L22 20 H2 Z"></path><path d="M12 10 V14"></path><path d="M12 17 V17.5"></path></svg>
+          <div style="display: flex; flex-direction: column; gap: 4px">
+            <div style="font-size: 20px; font-weight: 700">Não prova autoria</div>
+            <div style="font-size: 17px; line-height: 1.45; color: var(--body)">Muitos grupos usam as mesmas técnicas. Atribuir um ataque exige análise completa.</div>
+          </div>
+        </div>
+        <div data-a="right" style="--i: 13; flex: 1 1 0; display: flex; align-items: center; gap: 16px; padding: 20px 24px; border-radius: 12px; background: var(--accent-soft)">
+          <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#C2410C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: 0 0 auto"><path d="M12 3 L22 20 H2 Z"></path><path d="M12 10 V14"></path><path d="M12 17 V17.5"></path></svg>
+          <div style="display: flex; flex-direction: column; gap: 4px">
+            <div style="font-size: 20px; font-weight: 700">Não é checklist</div>
+            <div style="font-size: 17px; line-height: 1.45; color: var(--body)">Cobrir 100% é irrealista. Rodar <span class="mono">ipconfig</span> é Discovery, mas alertar toda vez seria só ruído.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div style="display: flex; align-items: center; justify-content: space-between; gap: 24px">
+      <div style="display: flex; align-items: center; gap: 12px; font-size: 18px; font-weight: 600">
+        <span data-a="fade" style="--i: 16; color: var(--muted); font-weight: 500">O certo é um ciclo:</span>
+        <span data-a="pop" style="--i: 17; padding: 8px 16px; border-radius: 999px; background: var(--ink); color: #FFFFFF">Inteligência</span>
+        <span data-a="fade" aria-hidden="true" style="--i: 18; color: #6B7280">→</span>
+        <span data-a="pop" style="--i: 19; padding: 8px 16px; border-radius: 999px; background: var(--ink); color: #FFFFFF">Defesa</span>
+        <span data-a="fade" aria-hidden="true" style="--i: 20; color: #6B7280">→</span>
+        <span data-a="pop" style="--i: 21; padding: 8px 16px; border-radius: 999px; background: var(--ink); color: #FFFFFF">Teste</span>
+        <span data-a="fade" aria-hidden="true" style="--i: 22; color: #6B7280">→</span>
+        <span data-a="pulse" style="--i: 23; padding: 8px 16px; border-radius: 999px; background: var(--accent); color: #FFFFFF">Melhoria</span>
+        <span data-a="fade" aria-hidden="true" style="--i: 24; color: #6B7280">↺</span>
+      </div>
+      <div style="flex: 0 0 auto; font-size: 13px; color: var(--muted)">10 / 11</div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== 11 · Conclusão ===================== -->
+<section class="slide" aria-roledescription="slide" aria-label="11 de 11: Conclusão" style="--step: 110ms">
+  <div class="sl" style="gap: 32px">
+    <div class="chrome" data-a="fade" style="--i: 0"><span>MITRE ATT&amp;CK · Design and Philosophy</span><span>Conclusão</span></div>
+    <p class="disp" data-a="rise" style="--i: 1; margin: 0; max-width: 1060px; font-size: 44px; line-height: 1.18; font-weight: 600; letter-spacing: -.01em">Um vocabulário comum, baseado em ataques reais, que liga o que o atacante faz ao que o defensor pode <span class="mark" data-a="mark" style="--i: 6; color: var(--accent)">detectar e mitigar</span>.</p>
+    <div style="flex: 1 1 auto; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px">
+      <div data-a="rise" style="--i: 10; display: flex; flex-direction: column; gap: 12px; padding: 24px 28px; border-radius: 14px; background: var(--panel)">
+        <div class="eyebrow" style="color: var(--muted)">Por que funcionou</div>
+        <div style="font-size: 21px; line-height: 1.5; color: var(--body)">Visão do adversário · base empírica · abstração de nível médio</div>
+        <div style="font-size: 21px; line-height: 1.5; color: var(--body)">Uma só língua para red team, SOC, inteligência e fornecedores</div>
+      </div>
+      <div data-a="rise" style="--i: 12; display: flex; flex-direction: column; gap: 12px; padding: 24px 28px; border-radius: 14px; border: 1px solid var(--line)">
+        <div class="eyebrow" style="color: var(--blue)">Limitações</div>
+        <div style="font-size: 17px; line-height: 1.45; color: var(--body)"><b>Viés de reporte:</b> só entra o que é observado e publicado, com mais Windows e APTs.</div>
+        <div style="font-size: 17px; line-height: 1.45; color: var(--body)"><b>“Cobertura”</b> é muitas vezes usada como checklist.</div>
+        <div style="font-size: 17px; line-height: 1.45; color: var(--body)"><b>Documento de 2020:</b> o <span class="nowrap">PRE-ATT&amp;CK</span> já virou as táticas Reconnaissance e Resource Development.</div>
+      </div>
+    </div>
+    <div style="display: flex; align-items: flex-end; justify-content: space-between; gap: 24px">
+      <div data-a="rise" style="--i: 15; display: flex; flex-direction: column; gap: 4px">
+        <div class="disp" style="font-size: 34px; font-weight: 700">Obrigado! Perguntas?</div>
+        <div style="font-size: 15px; color: var(--muted)">attack.mitre.org · Strom et al., MITRE ATT&amp;CK: Design and Philosophy (2018, rev. 2020)</div>
+      </div>
+      <div style="flex: 0 0 auto; font-size: 13px; color: var(--muted)">11 / 11</div>
+    </div>
+  </div>
+</section>
+
+</main>
+</div>
+
+<div class="progress" aria-hidden="true"><i id="bar"></i></div>
+<div class="hud" id="hud"><kbd>←</kbd> <kbd>→</kbd> navegar · <kbd>F</kbd> tela cheia · <kbd>T</kbd> cronômetro · <kbd>R</kbd> zerar</div>
+<div class="timer" id="timer" aria-live="off">00:00</div>
+<div class="sr" id="live" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ---------- Conteúdo gerado: mini-matriz da capa e matriz do slide 5 ---------- */
+  function el(tag, style, text) {
+    var n = document.createElement(tag);
+    if (style) n.setAttribute('style', style);
+    if (text != null) n.textContent = text;
+    return n;
+  }
+
+  /* Capa: a varredura percorre os cabeçalhos (táticas), trava em Credential Access,
+     desce pela coluna (técnicas) e trava em OS Credential Dumping. Tempos em ms. */
+  var T0 = 1900, LOCK_TACTIC = 1250, LOCK_TECH = 2450;
+  var hero = document.getElementById('hero-matrix');
+  var heights = [6, 8, 9, 7, 10, 7, 9, 5, 6, 8, 4, 6];
+  var HOT_C = 5, HOT_R = 3;
+  function ms(x) { return Math.round(x) + 'ms'; }
+  heights.forEach(function (h, c) {
+    var col = el('div');
+    col.className = 'hx-col' + (c === HOT_C ? '' : ' is-dim hx-a');
+    col.style.setProperty('--d1', ms(T0 + LOCK_TACTIC));
+    var hi = 2 + c * 0.35;
+    var head = el('div');
+    if (c === HOT_C) {
+      head.className = 'hx-h hx-hot hx-a';
+      head.setAttribute('style', '--from: #111827; --d0: ' + ms(260 + hi * 90) + '; --d1: ' + ms(T0 + LOCK_TACTIC));
+    } else {
+      head.className = 'hx-h';
+      head.setAttribute('data-a', 'pop');
+      head.style.setProperty('--i', hi.toFixed(2));
+    }
+    col.appendChild(head);
+    for (var r = 0; r < h; r++) {
+      var ci = 3 + c * 0.35 + r * 0.28;
+      var cell = el('div');
+      if (c === HOT_C && r === HOT_R) {
+        cell.className = 'hx-c hx-hot hx-a';
+        cell.setAttribute('style', '--from: #E5E7EB; --d0: ' + ms(260 + ci * 90) + '; --d1: ' + ms(T0 + LOCK_TECH));
+      } else {
+        cell.className = 'hx-c';
+        cell.setAttribute('data-a', 'pop');
+        cell.style.setProperty('--i', ci.toFixed(2));
+      }
+      col.appendChild(cell);
+    }
+    hero.appendChild(col);
+  });
+
+  var line = document.getElementById('hx-line');
+  function say(cls, text, a, b) {
+    var s = el('span', null, text);
+    s.className = cls + ' hx-a';
+    s.style.setProperty('--d0', ms(T0 + a));
+    if (b != null) s.style.setProperty('--dur', ms(b - a));
+    line.appendChild(s);
+  }
+  say('hx-pre', 'buscando a tática', 0, 1650);
+  say('hx-pre', 'buscando a técnica', 1650, 2700);
+  [
+    ['Initial Access', 0, 320], ['Execution', 320, 520], ['Persistence', 520, 720],
+    ['Privilege Escalation', 720, 920], ['Defense Evasion', 920, 1120], ['Credential Access', 1120, 1650, 1],
+    ['Brute Force', 1650, 1870], ['Input Capture', 1870, 2070], ['Network Sniffing', 2070, 2270],
+    ['OS Credential Dumping', 2270, 2700, 1]
+  ].forEach(function (n) { say('hx-name' + (n[3] ? ' is-hit' : ''), n[0], n[1], n[2]); });
+  say('hx-done', '✓ comportamento identificado na base', 2700);
+
+  var hotSet = { 'OS Credential Dumping': 1 };
+  var dualSet = { 'Valid Accounts': 1, 'Scheduled Task/Job': 1, 'Process Injection': 1, 'Input Capture': 1 };
+  var tactics = [
+    ['Initial Access', ['Phishing', 'Exploit Public-Facing Application', 'Valid Accounts']],
+    ['Execution', ['Command and Scripting Interpreter', 'Scheduled Task/Job', 'User Execution']],
+    ['Persistence', ['Boot or Logon Autostart Execution', 'Pre-OS Boot', 'Scheduled Task/Job']],
+    ['Privilege Escalation', ['Process Injection', 'Access Token Manipulation', 'Valid Accounts']],
+    ['Defense Evasion', ['Process Injection', 'Signed Binary Proxy Execution', 'Indicator Removal on Host']],
+    ['Credential Access', ['OS Credential Dumping', 'Brute Force', 'Input Capture']],
+    ['Discovery', ['System Network Configuration Discovery', 'Account Discovery', 'Process Discovery']],
+    ['Lateral Movement', ['Remote Services', 'Exploitation of Remote Services', 'Taint Shared Content']],
+    ['Collection', ['Data from Local System', 'Screen Capture', 'Input Capture']],
+    ['Command and Control', ['Application Layer Protocol', 'Non-Standard Port', 'Ingress Tool Transfer']],
+    ['Exfiltration', ['Exfiltration Over C2 Channel', 'Scheduled Transfer', 'Exfiltration Over Alternative Protocol']],
+    ['Impact', ['Data Encrypted for Impact', 'Disk Wipe', 'Network Denial of Service']]
+  ];
+  var matrix = document.getElementById('matrix');
+  var cellBase = 'height: 76px; padding: 6px; border-radius: 6px; font-size: 12px; line-height: 1.25; ';
+  tactics.forEach(function (t, c) {
+    var col = el('div', 'display: flex; flex-direction: column; gap: 6px');
+    var head = el('div', 'height: 48px; padding: 6px; display: flex; align-items: center; justify-content: center; text-align: center; border-radius: 6px; background: #111827; color: #FFFFFF; font-size: 12px; line-height: 1.2; font-weight: 600; --i: ' + (2.5 + c * 0.4).toFixed(2), t[0]);
+    head.setAttribute('data-a', 'down');
+    col.appendChild(head);
+    t[1].forEach(function (name, r) {
+      var i = (5 + c * 0.4 + r * 0.9).toFixed(2);
+      var cell;
+      if (hotSet[name]) {
+        cell = el('div', cellBase + 'background: #C2410C; color: #FFFFFF; font-weight: 700; --i: ' + i, name);
+        cell.setAttribute('data-a', 'ignite');
+      } else if (dualSet[name]) {
+        cell = el('div', cellBase + 'padding: 4px; background: #EFF6FF; border: 2px solid #1D4ED8; color: #1E3A8A; font-weight: 600; --i: ' + i, name);
+        cell.setAttribute('data-a', 'outline');
+      } else {
+        cell = el('div', cellBase + 'background: #F3F4F6; color: #374151; --i: ' + i, name);
+        cell.setAttribute('data-a', 'pop');
+      }
+      col.appendChild(cell);
+    });
+    matrix.appendChild(col);
+  });
+
+  /* ---------- Navegação ---------- */
+  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var bar = document.getElementById('bar');
+  var live = document.getElementById('live');
+  var stage = document.getElementById('stage');
+  var cur = -1;
+
+  function fit() {
+    var s = Math.min(window.innerWidth / 1280, window.innerHeight / 720);
+    stage.style.setProperty('--s', s);
+  }
+
+  function go(n) {
+    n = Math.max(0, Math.min(slides.length - 1, n));
+    if (n === cur) return;
+    slides.forEach(function (s, i) {
+      s.classList.toggle('is-active', i === n);
+      s.classList.toggle('is-past', i < n);
+      s.setAttribute('aria-hidden', i === n ? 'false' : 'true');
+    });
+    cur = n;
+    bar.style.transform = 'scaleX(' + ((n + 1) / slides.length) + ')';
+    live.textContent = slides[n].getAttribute('aria-label');
+    if (history.replaceState) history.replaceState(null, '', '#' + (n + 1));
+  }
+  function next() { startTimer(); go(cur + 1); }
+  function prev() { go(cur - 1); }
+
+  /* ---------- Cronômetro (meta: 15 min ± 1) ---------- */
+  var timerEl = document.getElementById('timer');
+  var t0 = null, tick = null;
+  function fmt(ms) {
+    var s = Math.floor(ms / 1000);
+    return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+  }
+  function render() {
+    var ms = t0 ? Date.now() - t0 : 0;
+    timerEl.textContent = fmt(ms);
+    var m = ms / 60000;
+    timerEl.setAttribute('data-zone', m >= 17 ? 'over' : m >= 16 ? 'warn' : m >= 14 ? 'ok' : '');
+  }
+  function startTimer() {
+    if (t0) return;
+    t0 = Date.now();
+    tick = setInterval(render, 500);
+  }
+  function resetTimer() {
+    clearInterval(tick); tick = null; t0 = null; render();
+  }
+
+  /* ---------- Entradas ---------- */
+  document.addEventListener('keydown', function (e) {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    var k = e.key;
+    if (k === 'ArrowRight' || k === 'PageDown' || k === ' ' || k === 'Enter') { e.preventDefault(); next(); }
+    else if (k === 'ArrowLeft' || k === 'PageUp' || k === 'Backspace') { e.preventDefault(); prev(); }
+    else if (k === 'Home') { e.preventDefault(); go(0); }
+    else if (k === 'End') { e.preventDefault(); go(slides.length - 1); }
+    else if (k === 'f' || k === 'F') {
+      if (!document.fullscreenElement) { document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); }
+      else { document.exitFullscreen && document.exitFullscreen(); }
+    }
+    else if (k === 't' || k === 'T') { timerEl.classList.toggle('is-on'); render(); }
+    else if (k === 'r' || k === 'R') { resetTimer(); }
+    hideHud();
+  });
+
+  document.getElementById('deck').addEventListener('click', function (e) {
+    if (e.shiftKey) prev(); else next();
+  });
+
+  var sx = null, sy = null;
+  window.addEventListener('touchstart', function (e) { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
+  window.addEventListener('touchend', function (e) {
+    if (sx == null) return;
+    var dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
+    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) { dx < 0 ? next() : prev(); }
+    sx = sy = null;
+  }, { passive: true });
+
+  var hud = document.getElementById('hud'), hudTimer = null;
+  function hideHud() { hud.classList.add('is-hidden'); }
+  hudTimer = setTimeout(hideHud, 4500);
+
+  window.addEventListener('resize', fit);
+  window.addEventListener('hashchange', function () {
+    var n = parseInt(location.hash.slice(1), 10);
+    if (n) go(n - 1);
+  });
+
+  fit();
+  var start = parseInt(location.hash.slice(1), 10);
+  go(start ? start - 1 : 0);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,108 @@
+============================================================
+ BATERIA DE TESTES - SERVIDOR RSYSLOG & OBTENCAO DE LOGS
+ Data/Hora: 2026-11-03T19:39:01-03:00
+ Diretorio de Evidencias: /opt/rsyslog-lab/evidencias/20261103T223901Z-3658
+============================================================
+
+--- 1. Informacoes do Sistema e Versao do Rsyslog ---
+PRETTY_NAME="Ubuntu 24.04.5 LTS"
+VERSION="24.04.5 LTS (Noble Numbat)"
+Linux lima-atividade-logserver 6.8.0-142-generic #142-Ubuntu SMP PREEMPT_DYNAMIC Wed Sep  2 14:30:29 UTC 2026 aarch64 aarch64 aarch64 GNU/Linux
+rsyslogd  8.2312.0 (aka 2023.12) compiled with:
+	PLATFORM:				aarch64-unknown-linux-gnu
+	PLATFORM (lsb_release -d):		
+
+--- 2. Validacao Sintatica da Configuracao (/etc/rsyslog.conf) ---
+rsyslogd: version 8.2312.0, config validation run (level 1), master config /etc/rsyslog.conf
+rsyslogd: End of config validation run. Bye.
+
+--- 3. Verificacao de Portas de Escuta (Sockets UDP e TCP) ---
+udp   UNCONN 0      0                0.0.0.0:514        0.0.0.0:*    users:(("rsyslogd",pid=3502,fd=6))                   
+udp   UNCONN 0      0                0.0.0.0:5140       0.0.0.0:*    users:(("rsyslogd",pid=3502,fd=8))                   
+tcp   LISTEN 0      25               0.0.0.0:514        0.0.0.0:*    users:(("rsyslogd",pid=3502,fd=12))                  
+tcp   LISTEN 0      25               0.0.0.0:50514      0.0.0.0:*    users:(("rsyslogd",pid=3502,fd=10))                  
+
+--- 4. Teste de Obtencao Local via imfile (/var/log/servidor-local.log) ---
+[OK] Registro obtido com sucesso via imfile em /var/log/remotelogs/servidor-local/servidor-auditoria.log:
+Nov  3 19:39:01 lima-atividade-logserver servidor-auditoria: [2026-11-03 19:39:01] AUDIT-KERNEL Alerta de integridade disparado localmente pelo host server
+
+--- 5. Teste de Obtencao a partir de Arquivos do Cliente Linux (/var/log/cliente01/) ---
+[+] Leituras concluidas. Enviados 5 registros.
+
+--- 6. Estrutura de Arquivos em /var/log/remotelogs/ ---
+/var/log/remotelogs/:
+total 40
+drwxr-xr-x  8 syslog adm    4096 Nov  3 19:35 .
+drwxrwxr-x 11 root   syslog 4096 Nov  3 19:32 ..
+drwxr-xr-x  2 syslog adm    4096 Nov  3 19:35 127.0.0.1
+drwxr-xr-x  2 syslog adm    4096 Nov  3 19:35 ::1
+drwxr-xr-x  2 syslog adm    4096 Nov  3 19:35 Pedros-MacBook-Air
+-rw-r--r--  1 syslog adm    6761 Nov  3 19:39 central.log
+drwxr-xr-x  2 syslog adm    4096 Nov  3 19:35 cliente-linux-01
+drwxr-xr-x  2 syslog adm    4096 Nov  3 19:31 macbook-pedro
+drwxr-xr-x  2 syslog adm    4096 Nov  3 19:32 servidor-local
+
+/var/log/remotelogs/127.0.0.1:
+total 20
+drwxr-xr-x 2 syslog adm 4096 Nov  3 19:35 .
+drwxr-xr-x 8 syslog adm 4096 Nov  3 19:35 ..
+-rw-r--r-- 1 syslog adm  881 Nov  3 19:39 app-servico.log
+-rw-r--r-- 1 syslog adm  765 Nov  3 19:39 auth-audit.log
+-rw-r--r-- 1 syslog adm  218 Nov  3 19:39 mac-seguranca.log
+
+/var/log/remotelogs/::1:
+total 12
+drwxr-xr-x 2 syslog adm 4096 Nov  3 19:35 .
+drwxr-xr-x 8 syslog adm 4096 Nov  3 19:35 ..
+-rw-r--r-- 1 syslog adm 3598 Nov  3 19:39 macos-install.log
+
+/var/log/remotelogs/Pedros-MacBook-Air:
+total 16
+drwxr-xr-x 2 syslog adm 4096 Nov  3 19:35 .
+drwxr-xr-x 8 syslog adm 4096 Nov  3 19:35 ..
+-rw-r--r-- 1 syslog adm  218 Nov  3 19:39 mac-seguranca.log
+-rw-r--r-- 1 syslog adm 3598 Nov  3 19:39 macos-install.log
+
+/var/log/remotelogs/cliente-linux-01:
+total 16
+drwxr-xr-x 2 syslog adm 4096 Nov  3 19:35 .
+drwxr-xr-x 8 syslog adm 4096 Nov  3 19:35 ..
+-rw-r--r-- 1 syslog adm  881 Nov  3 19:39 app-servico.log
+-rw-r--r-- 1 syslog adm  765 Nov  3 19:39 auth-audit.log
+
+/var/log/remotelogs/macbook-pedro:
+total 20
+drwxr-xr-x 2 syslog adm 4096 Nov  3 19:31 .
+drwxr-xr-x 8 syslog adm 4096 Nov  3 19:35 ..
+-rw-r--r-- 1 syslog adm  585 Nov  3 19:31 macos-install.log
+-rw-r--r-- 1 syslog adm   86 Nov  3 19:29 teste-app.log
+-rw-r--r-- 1 syslog adm   86 Nov  3 19:30 teste-udp.log
+
+/var/log/remotelogs/servidor-local:
+total 12
+drwxr-xr-x 2 syslog adm 4096 Nov  3 19:32 .
+drwxr-xr-x 8 syslog adm 4096 Nov  3 19:35 ..
+-rw-r--r-- 1 syslog adm  542 Nov  3 19:39 servidor-auditoria.log
+
+--- 7. Ultimos Registros do Log Central Consolidado ---
+Nov  3 19:35:41 cliente-linux-01 auth-audit: [2026-11-03 19:35:39] WARN AuthSystem: Tentativa de login suspeita para usuario root originada em 10.0.0.99
+Nov  3 19:39:01 Pedros-MacBook-Air macos-install: 2026-11-03 19:32:58-03 Pedros-MacBook-Air softwareupdated[77301]: SUOSUServiceDaemon: Untracked client disconnected: SoftwareUpdateSubscriber (type = untracked, pid = 29823, uid = 277, path = /System/Library/PrivateFrameworks/RemoteManagement.framework/XPCServices/SoftwareUpdateSubscriber.xpc/Contents/MacOS/SoftwareUpdateSubscriber)
+Nov  3 19:39:01 Pedros-MacBook-Air macos-install: 2026-11-03 19:33:18-03 Pedros-MacBook-Air softwareupdated[77301]: Removing client SUUpdateServiceClient pid=96282, uid=0, installAuth=NO rights=(), transactions=0 (/usr/libexec/applekeystored)
+Nov  3 19:39:01 Pedros-MacBook-Air macos-install: 2026-11-03 19:33:46-03 Pedros-MacBook-Air softwareupdated[77301]: Removing client SUUpdateServiceClient pid=29886, uid=0, installAuth=NO rights=(), transactions=0 (/System/Library/PrivateFrameworks/XprotectFramework.framework/Versions/A/XPCServices/XProtectUpdateService.xpc/Contents/MacOS/XProtectUpdateService)
+Nov  3 19:39:01 Pedros-MacBook-Air macos-install: 2026-11-03 19:33:54-03 Pedros-MacBook-Air softwareupdated[77301]: SUOSUServiceDaemon: Client connection invalidated: UARPUpdaterServiceDisplay (type = external, pid = 29892, uid = 278, path = /System/Library/PrivateFrameworks/MobileAccessoryUpdater.framework/XPCServices/UARPUpdaterServiceDisplay.xpc/Contents/MacOS/UARPUpdaterServiceDisplay)
+Nov  3 19:39:01 Pedros-MacBook-Air macos-install: 2026-11-03 19:33:54-03 Pedros-MacBook-Air softwareupdated[77301]: SUOSUServiceClientManager: Chose on-console client: SoftwareUpdateNotificationManager (type = sunm, pid = 76656, uid = 501, path = /System/Library/PrivateFrameworks/SoftwareUpdate.framework/Versions/A/Resources/SoftwareUpdateNotificationManager.app/Contents/MacOS/SoftwareUpdateNotificationManager)
+Nov  3 19:39:01 Pedros-MacBook-Air mac-seguranca: Evento auditado: conexao TLS segura iniciada pelo operador
+Nov  3 19:39:01 lima-atividade-logserver servidor-auditoria: [2026-11-03 19:39:01] AUDIT-KERNEL Alerta de integridade disparado localmente pelo host server
+Nov  3 19:39:04 cliente-linux-01 app-servico: [2026-11-03 19:39:03] INFO WebServer: Requisicao HTTP 200 GET /api/v1/checkout realizada com sucesso
+Nov  3 19:39:04 cliente-linux-01 auth-audit: [2026-11-03 19:39:03] WARN AuthSystem: Tentativa de login suspeita para usuario root originada em 10.0.0.99
+Nov  3 19:39:05 cliente-linux-01 app-servico: Teste log do cliente linux
+Nov  3 19:39:05 cliente-linux-01 app-servico: [2026-11-03 19:35:39] INFO WebServer: Requisicao HTTP 200 GET /api/v1/checkout realizada com sucesso
+Nov  3 19:39:05 cliente-linux-01 app-servico: [2026-11-03 19:39:03] INFO WebServer: Requisicao HTTP 200 GET /api/v1/checkout realizada com sucesso
+Nov  3 19:39:05 cliente-linux-01 auth-audit: [2026-11-03 19:35:39] WARN AuthSystem: Tentativa de login suspeita para usuario root originada em 10.0.0.99
+Nov  3 19:39:05 cliente-linux-01 auth-audit: [2026-11-03 19:39:03] WARN AuthSystem: Tentativa de login suspeita para usuario root originada em 10.0.0.99
+
+--- 8. Analise de Conformidade dos Testes ---
+
+============================================================
+ [APROVADO] Todos os testes do Servidor Rsyslog passaram!
+============================================================

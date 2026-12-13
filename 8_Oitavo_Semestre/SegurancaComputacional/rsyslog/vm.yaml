@@ -1,0 +1,24 @@
+# VM Linux para Log Server (rsyslog) usando a virtualização nativa do macOS Apple Silicon (vz).
+base:
+  - template:ubuntu-24.04
+vmType: vz
+arch: aarch64
+cpus: 2
+memory: 2GiB
+disk: 12GiB
+containerd:
+  system: false
+  user: false
+portForwards:
+  - guestPort: 514
+    hostPort: 5140
+    proto: udp
+  - guestPort: 5140
+    hostPort: 5140
+    proto: udp
+  - guestPort: 50514
+    hostPort: 50514
+    proto: tcp
+  - guestPort: 514
+    hostPort: 5514
+    proto: tcp

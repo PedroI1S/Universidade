@@ -1,0 +1,16 @@
+=== Teste do lab ELK — Tue Nov 17 20:59:55 -03 2026 ===
+[OK]    VM elk-es rodando
+[OK]    VM elk-kibana rodando
+[OK]    VM elk-web rodando
+[OK]    Elasticsearch 9.5.6 — cluster yellow
+[OK]    Acesso sem senha ao Elasticsearch bloqueado (HTTP 401)
+[OK]    Kibana disponível em http://localhost:5601
+[OK]    Dashboard 'Lab ELK - Visão Geral' existe
+[OK]    VM3: apache2, mysql, filebeat, metricbeat e gerador ativos
+[OK]    Site PHP consultando o MySQL
+[OK]    Filebeat enviando logs do Apache
+[OK]    Metricbeat enviando métricas da VM3
+[OK]    Metricbeat monitorando o MySQL
+[OK]    Varredura 'Nikto' registrada no Elasticsearch (5 requisições)
+
+RESULTADO: APROVADO — evidências em evidencias/20261117T235955Z/

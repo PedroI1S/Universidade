@@ -1,0 +1,11 @@
+# VM Linux real, usando a virtualização nativa do macOS Apple Silicon.
+base:
+  - template:ubuntu-24.04
+vmType: vz
+arch: aarch64
+cpus: 2
+memory: 2GiB
+disk: 12GiB
+containerd:
+  system: false
+  user: false

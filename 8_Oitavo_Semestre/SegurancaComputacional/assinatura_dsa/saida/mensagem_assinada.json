@@ -1,0 +1,6 @@
+{
+  "formato": "dsa-email-v1",
+  "cifrado": true,
+  "cifra": "AES-256-GCM",
+  "dados": "BRs95oQHmGO8jHnk5ufjznfDjhYvHAdPKTOys5kFMl+yL3qe1bRVtonjetIY0vrM1gBOxQxwUOUN3H1DBbMHe7RxTVkOjd48deAfIGHD3xu9kM3EV/A4LoMgIQpG6aUkhIS49nPJ5rizGk4B29JUKVE3rs/rWZ7q/B8mNQGqvMA3q41nud+OYmY7hHQ5lH3wxLUT6JcTCeDkxO3dlIRLOBSW1Mcq6gBi9lVsdm4j3Nj5MybjS45gBeSmaNV6yRTqFtXJX/UbhJMB7Uv0wwDsdC/nvPgexeXJA/i1NsESj0O23CWnfE176tUDyR6S8ZLxFsyl1BC9/fDVoBMLsSfn1U11lR6syLhdCMh01oVtl51a1+KIh0Vp7i/A9DP7cNuDcRusLV+DKsY+5rC0+lXrRI//QfZl4BoSYvvI6yRpoHMtM8wi5y6J9+k="
+}

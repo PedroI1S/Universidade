@@ -1,0 +1,11 @@
+Documentos nos últimos 15 min por origem:
+  filebeat   apache.access    171
+  filebeat   apache.error     21
+  filebeat   mysql.error      18
+  filebeat   mysql.slowlog    7
+  filebeat   system.syslog    2890
+  filebeat   system.auth      151
+  metricbeat system.cpu       29
+  metricbeat system.memory    28
+  metricbeat apache.status    28
+  metricbeat mysql.status     28

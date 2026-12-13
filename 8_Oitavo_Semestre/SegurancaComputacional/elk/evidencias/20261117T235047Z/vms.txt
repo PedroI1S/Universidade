@@ -1,0 +1,7 @@
+NAME                   STATUS     SSH                VMTYPE    ARCH       CPUS    MEMORY    DISK     DIR
+atividade-logserver    Stopped    127.0.0.1:56421    vz        aarch64    2       2GiB      12GiB    ~/.lima/atividade-logserver
+atividade-snort        Stopped    127.0.0.1:56362    vz        aarch64    2       2GiB      12GiB    ~/.lima/atividade-snort
+elk-es                 Running    127.0.0.1:58479    vz        aarch64    2       3GiB      15GiB    ~/.lima/elk-es
+elk-kibana             Running    127.0.0.1:58506    vz        aarch64    2       2GiB      12GiB    ~/.lima/elk-kibana
+elk-web                Running    127.0.0.1:58513    vz        aarch64    2       2GiB      12GiB    ~/.lima/elk-web
+kali                   Stopped    127.0.0.1:54515    vz        aarch64    2       4GiB      40GiB    ~/.lima/kali
