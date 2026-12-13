@@ -1,0 +1,56 @@
+######## 1 NÓ (no1)
+== N=16384, 800 gerações, 3 repetições ==
+serial         rep 1: 54.395211 s
+serial         rep 2: 56.532116 s
+serial         rep 3: 55.478602 s
+mpi np=1       rep 1: 55.746121 s
+mpi np=1       rep 2: 55.276961 s
+mpi np=1       rep 3: 55.260104 s
+mpi np=2       rep 1: 28.155549 s
+mpi np=2       rep 2: 27.932348 s
+mpi np=2       rep 3: 28.181649 s
+mpi np=4       rep 1: 16.416201 s
+mpi np=4       rep 2: 16.709799 s
+mpi np=4       rep 3: 16.937564 s
+Todas as 12 execuções produziram a mesma grade (hash bc36b4754a6010aa).
+
+Serial: 55.4786 s   (N=16384, 800 gerações, mediana de 3)
+
+proc  tempo(s)  speedup  efic.  %comun.
+   1   55.2770    1.004  1.004     0.0%
+   2   28.1555    1.970  0.985     0.5%
+   4   16.7098    3.320  0.830     1.6%
+
+Tabela: resultados_lima_1no/speedup.csv
+######## 2 NÓS (no1 + no2, blocos)
+== N=16384, 800 gerações, 3 repetições ==
+serial         rep 1: 54.184030 s
+serial         rep 2: 54.042920 s
+serial         rep 3: 54.162945 s
+mpi np=2       rep 1: 29.094818 s
+mpi np=2       rep 2: 29.255435 s
+mpi np=2       rep 3: 29.393985 s
+mpi np=4       rep 1: 17.535910 s
+mpi np=4       rep 2: 18.121197 s
+mpi np=4       rep 3: 18.475406 s
+mpi np=6       rep 1: 18.764090 s
+mpi np=6       rep 2: 17.127622 s
+mpi np=6       rep 3: 16.906105 s
+mpi np=8       rep 1: 15.046754 s
+mpi np=8       rep 2: 15.366156 s
+mpi np=8       rep 3: 15.952845 s
+Todas as 15 execuções produziram a mesma grade (hash bc36b4754a6010aa).
+
+Serial: 54.1629 s   (N=16384, 800 gerações, mediana de 3)
+
+proc  tempo(s)  speedup  efic.  %comun.
+   2   29.2554    1.851  0.926     1.4%
+   4   18.1212    2.989  0.747     5.0%
+   6   17.1276    3.162  0.527    15.6%
+   8   15.3662    3.525  0.441    13.3%
+
+Tabela: resultados_lima_2nos/speedup.csv
+######## 2 NÓS, ranks alternados (--map-by node), np=8
+MPI | tempo total=17.5332 s | laço=16.4255 s | troca de bordas=3.1597 s | vivas=12452575 | hash=bc36b4754a6010aa
+MPI | tempo total=17.2611 s | laço=15.9865 s | troca de bordas=2.3190 s | vivas=12452575 | hash=bc36b4754a6010aa
+MPI | tempo total=16.4434 s | laço=15.3023 s | troca de bordas=1.9753 s | vivas=12452575 | hash=bc36b4754a6010aa

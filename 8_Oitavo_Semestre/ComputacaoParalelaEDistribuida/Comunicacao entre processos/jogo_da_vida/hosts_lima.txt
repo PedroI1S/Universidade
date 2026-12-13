@@ -1,0 +1,5 @@
+# Hostfile dos dois nós simulados com VMs Lima (rede lima:user-v2).
+# Os nomes lima-<vm>.internal são resolvidos pela própria rede do Lima.
+# Uso (dentro de no1):  mpirun --hostfile hosts_lima.txt -np 8 ./build/life_mpi
+lima-no1.internal slots=4
+lima-no2.internal slots=4

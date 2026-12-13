@@ -1,0 +1,4 @@
+Núcleos,Tempo de Execução (s),Speed-Up,Speed-Up Ideal,Eficiência,Tempo do laço (s),Tempo troca de bordas (s),% comunicação
+1,55.277,1.004,1,1.004,54.5576,0.0003,0.0
+2,28.1555,1.97,2,0.985,27.752,0.1499,0.5
+4,16.7098,3.32,4,0.83,16.3076,0.2625,1.6

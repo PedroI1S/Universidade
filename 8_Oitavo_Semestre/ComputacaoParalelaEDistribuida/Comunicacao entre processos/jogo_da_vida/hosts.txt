@@ -1,0 +1,5 @@
+# Hostfile para execução em dois nós (troque pelos IPs/nomes das máquinas).
+# slots = nº de processos que cada máquina pode receber (≈ nº de núcleos).
+# Uso:  mpirun --hostfile hosts.txt -np 8 ./build/life_mpi -n 4096 -g 500
+192.168.0.10 slots=4
+192.168.0.11 slots=4
